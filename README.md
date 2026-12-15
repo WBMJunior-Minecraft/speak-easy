@@ -57,6 +57,6 @@ Everything else is our own code, with no other mods or libraries needed.
 
 ## Authors and license
 
-Made by Wesley and Claude. Licensed under the GNU Lesser General Public License v3.0 (see `LICENSE.md`).
+Made by WBMJunior and Claude. Licensed under the GNU Lesser General Public License v3.0 (see `LICENSE.md`).
 
 Nothing in this world is permanent, but truths like math clearly are. I hope you see the order of our universe and realize its creator is intentional. He desires a relationship with you. Jesus loves you, died for you, and lives again that you can live again free from the chains of evil. He has transformed my life, I pray He transforms yours. God bless!
