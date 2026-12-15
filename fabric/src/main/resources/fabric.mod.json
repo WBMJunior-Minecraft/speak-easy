@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${version}",
+  "name": "${mod_name}",
+  "description": "${description}",
+  "authors": ["${mod_author}", "${mod_coauthor}"],
+  "license": "${license}",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.wbmjunior.speakeasy.fabric.SpeakEasyFabric"],
+    "client": ["io.github.wbmjunior.speakeasy.fabric.SpeakEasyFabricClient"]
+  },
+  "mixins": ["speakeasy.mixins.json"],
+  "depends": {
+    "fabricloader": ">=${fabric_loader_version}",
+    "fabric-api": "*",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=${java_version}"
+  }
+}

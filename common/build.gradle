@@ -1,0 +1,33 @@
+// Loader-neutral Minecraft code, compiled against vanilla 26.x (Mojang names) through
+// ModDevGradle's vanilla mode, then compiled again into each loader jar.
+plugins {
+    id 'se.java-conventions'
+    id 'net.neoforged.moddev'
+}
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' } }
+        filter { includeGroupAndSubgroups('net.fabricmc') }
+    }
+}
+
+neoForge {
+    neoFormVersion = project.property('neo_form_version')
+}
+
+dependencies {
+    compileOnly(project(':core'))
+    compileOnly("net.fabricmc:sponge-mixin:${mixin_version}")
+    compileOnly("io.github.llamalad7:mixinextras-common:${mixinextras_version}")
+    annotationProcessor("io.github.llamalad7:mixinextras-common:${mixinextras_version}")
+}
+
+configurations {
+    commonJava { canBeResolved = false; canBeConsumed = true }
+    commonResources { canBeResolved = false; canBeConsumed = true }
+}
+artifacts {
+    commonJava(sourceSets.main.java.sourceDirectories.singleFile)
+    commonResources(sourceSets.main.resources.sourceDirectories.singleFile)
+}

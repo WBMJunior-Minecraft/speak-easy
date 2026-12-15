@@ -1,0 +1,5 @@
+tasks.register('testAll') {
+    group = 'verification'
+    description = 'Runs unit tests and GameTests on both loaders.'
+    dependsOn(':core:test', ':fabric:runGameTest', ':neoforge:runGameTestServer')
+}

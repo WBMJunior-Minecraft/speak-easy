@@ -1,0 +1,22 @@
+plugins {
+    id 'se.loader-conventions'
+    id 'net.neoforged.moddev'
+}
+
+neoForge {
+    version = project.property('neoforge_version')
+
+    runs {
+        client { client(); gameDirectory = project.file('runs/client') }
+        server { server(); programArgument('--nogui'); gameDirectory = project.file('runs/server') }
+        // Headless: runs every registered GameTest and exits non-zero on failure.
+        gameTestServer {
+            type = 'gameTestServer'
+            systemProperty('neoforge.enabledGameTestNamespaces', project.property('mod_id').toString())
+        }
+    }
+
+    mods {
+        "${mod_id}" { sourceSet(sourceSets.main) }
+    }
+}

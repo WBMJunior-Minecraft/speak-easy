@@ -1,0 +1,20 @@
+plugins { id 'se.java-conventions' }
+
+configurations {
+    coreJava { canBeResolved = false; canBeConsumed = true }
+}
+artifacts { coreJava(sourceSets.main.java.sourceDirectories.singleFile) }
+
+dependencies {
+    // Minecraft ships Gson; core only compiles against it and tests run with it.
+    compileOnly('com.google.code.gson:gson:2.10.1')
+    testImplementation('com.google.code.gson:gson:2.10.1')
+    testImplementation(platform("org.junit:junit-bom:${junit_version}"))
+    testImplementation('org.junit.jupiter:junit-jupiter')
+    testRuntimeOnly('org.junit.platform:junit-platform-launcher')
+}
+
+test {
+    useJUnitPlatform()
+    testLogging { exceptionFormat = 'full' }
+}

@@ -1,0 +1,46 @@
+// Applied by :fabric and :neoforge. Compiles :core and :common sources into each loader jar,
+// so the final jar is self-contained (no Jar-in-Jar of our own modules needed).
+plugins { id 'se.java-conventions' }
+
+configurations {
+    sharedJava { canBeResolved = true; canBeConsumed = false }
+    sharedResources { canBeResolved = true; canBeConsumed = false }
+}
+
+dependencies {
+    compileOnly(project(':common'))
+    compileOnly(project(':core'))
+    sharedJava(project(path: ':common', configuration: 'commonJava'))
+    sharedJava(project(path: ':core', configuration: 'coreJava'))
+    sharedResources(project(path: ':common', configuration: 'commonResources'))
+}
+
+tasks.named('compileJava', JavaCompile) {
+    dependsOn(configurations.sharedJava)
+    source(configurations.sharedJava)
+}
+
+processResources {
+    dependsOn(configurations.sharedResources)
+    from(configurations.sharedResources)
+    def props = [
+        version: project.version, mod_id: project.property('mod_id'), mod_name: project.property('mod_name'),
+        mod_author: project.property('mod_author'), mod_coauthor: project.property('mod_coauthor'), license: project.property('license'),
+        description: project.property('description'), java_version: project.property('java_version'),
+        minecraft_version: project.property('minecraft_version'),
+        minecraft_version_range: project.property('minecraft_version_range'),
+        fabric_loader_version: project.property('fabric_loader_version'),
+        neoforge_version: project.property('neoforge_version'),
+        neoforge_loader_version_range: project.property('neoforge_loader_version_range'),
+    ]
+    inputs.properties(props)
+    filesMatching(['fabric.mod.json', 'META-INF/neoforge.mods.toml', 'pack.mcmeta', '*.mixins.json']) {
+        expand(props)
+    }
+}
+
+// LGPL-3.0 asks for both license texts to travel with the jar.
+tasks.named('jar') {
+    from(rootProject.file('COPYING')) { into 'META-INF' }
+    from(rootProject.file('COPYING.LESSER')) { into 'META-INF' }
+}

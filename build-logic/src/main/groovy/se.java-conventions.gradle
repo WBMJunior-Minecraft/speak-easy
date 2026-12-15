@@ -1,0 +1,18 @@
+// Shared Java settings for every Speak Easy subproject.
+plugins { id 'java-library' }
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(Integer.parseInt(project.property('java_version').toString()))
+    withSourcesJar()
+}
+
+repositories {
+    mavenCentral()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = Integer.parseInt(project.property('java_version').toString())
+}
+
+base { archivesName = "${project.property('mod_id')}-${project.name}" }

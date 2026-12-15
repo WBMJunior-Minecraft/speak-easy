@@ -1,0 +1,11 @@
+.gradle/
+build/
+out/
+runs/
+run/
+*.iml
+.idea/
+.vscode/
+bench-results/raw/
+26.4-test/
+screenshots/
