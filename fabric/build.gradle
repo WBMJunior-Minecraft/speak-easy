@@ -16,3 +16,13 @@ loom {
     }
 }
 
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "${mod_id}-test"
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+    }
+}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "speakeasy-test",
+  "version": "1.0.0",
+  "name": "Speak Easy client tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "io.github.wbmjunior.speakeasy.fabric.gametest.ChatClientTest"
+    ]
+  },
+  "depends": {
+    "speakeasy": "*",
+    "fabric-client-gametest-api-v1": "*"
+  }
+}

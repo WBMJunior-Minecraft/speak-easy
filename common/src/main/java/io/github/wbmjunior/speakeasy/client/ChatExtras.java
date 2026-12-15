@@ -1,0 +1,317 @@
+package io.github.wbmjunior.speakeasy.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import io.github.wbmjunior.speakeasy.core.emoji.Emoji;
+import io.github.wbmjunior.speakeasy.core.emoji.EmojiIndex;
+import io.github.wbmjunior.speakeasy.core.emoji.EmojiText;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.network.chat.Component;
+
+/**
+ * Everything Speak Easy adds to the chat box: {@code :shortcode} suggestions while typing, the
+ * emoji picker behind the smiley button, the channel tabs, and the picture button.
+ */
+public final class ChatExtras {
+    private static final int TAB = InputConstants.KEY_TAB, ENTER = InputConstants.KEY_RETURN, KP_ENTER = InputConstants.KEY_NUMPADENTER,
+            ESCAPE = InputConstants.KEY_ESCAPE, UP = InputConstants.KEY_UP, DOWN = InputConstants.KEY_DOWN;
+    private static final int ROW = 11;
+    private static final int COLS = 10, ROWS = 7, CELL = 14;
+    private static final int BG = 0xE0101010, HILITE = 0x60FFFFFF, BORDER = 0xFF555555;
+
+    private final EditBox input;
+    private final Font font;
+    private final int screenWidth;
+
+    // suggestions
+    private List<Emoji> suggestions = List.of();
+    private int suggestionStart = -1;
+    private int selected;
+    private String lastTyped;
+    private boolean dismissed;
+
+    // picker
+    private boolean pickerOpen;
+    private int group;
+    private int scroll;
+
+    // layout, worked out each frame
+    private int buttonX, buttonY;
+    private int picX = -1;
+    private final List<Tab> tabs = new ArrayList<>();
+
+    private record Tab(String channel, int x, int y, int w) {}
+
+    public ChatExtras(EditBox input, Font font, int screenWidth) {
+        this.input = input;
+        this.font = font;
+        this.screenWidth = screenWidth;
+        // Room for the buttons at the right end of the chat box.
+        int buttons = (SpeakEasyClient.emoji() ? 14 : 0) + (SpeakEasyClient.pictures() ? 14 : 0);
+        if (buttons > 0) input.setWidth(Math.max(40, input.getWidth() - buttons - 2));
+    }
+
+    private boolean emojiOn() {
+        return SpeakEasyClient.emoji() && SpeakEasyClient.index().size() > 0;
+    }
+
+    // ---- typing ----
+
+    private void refresh() {
+        String value = input.getValue();
+        int cursor = input.getCursorPosition();
+        String typed = emojiOn() && !value.startsWith("/") ? EmojiText.typingShortcode(value, cursor) : null;
+        if (typed == null) {
+            suggestions = List.of();
+            lastTyped = null;
+            dismissed = false;
+            return;
+        }
+        if (typed.equals(lastTyped)) return;
+        lastTyped = typed;
+        dismissed = false;
+        suggestions = SpeakEasyClient.index().suggest(typed, 6);
+        suggestionStart = cursor - typed.length() - 1;
+        selected = 0;
+    }
+
+    private boolean showingSuggestions() {
+        return !dismissed && !suggestions.isEmpty();
+    }
+
+    private void accept(Emoji e) {
+        String value = input.getValue();
+        int cursor = input.getCursorPosition();
+        if (suggestionStart < 0 || suggestionStart > cursor) return;
+        String code = ":" + EmojiIndex.bestCode(e, lastTyped == null ? "" : lastTyped) + ": ";
+        input.setValue(value.substring(0, suggestionStart) + code + value.substring(cursor));
+        input.setCursorPosition(suggestionStart + code.length());
+        suggestions = List.of();
+        lastTyped = null;
+    }
+
+    private void insert(Emoji e) {
+        String value = input.getValue();
+        int cursor = input.getCursorPosition();
+        boolean space = cursor > 0 && !Character.isWhitespace(value.charAt(cursor - 1));
+        input.insertText((space ? " " : "") + e.code() + " ");
+    }
+
+    /** True when the key was used here and the chat screen shouldn't see it. */
+    public boolean keyPressed(int key) {
+        refresh();
+        if (showingSuggestions()) {
+            switch (key) {
+                case TAB, ENTER, KP_ENTER -> {
+                    accept(suggestions.get(selected));
+                    return true;
+                }
+                case UP -> {
+                    selected = (selected + suggestions.size() - 1) % suggestions.size();
+                    return true;
+                }
+                case DOWN -> {
+                    selected = (selected + 1) % suggestions.size();
+                    return true;
+                }
+                case ESCAPE -> {
+                    dismissed = true;
+                    return true;
+                }
+                default -> {}
+            }
+        }
+        if (pickerOpen && key == ESCAPE) {
+            pickerOpen = false;
+            return true;
+        }
+        return false;
+    }
+
+    public boolean mouseClicked(double mx, double my) {
+        // smiley button
+        if (emojiOn() && in(mx, my, buttonX, buttonY, 12, 12)) {
+            pickerOpen = !pickerOpen;
+            return true;
+        }
+        if (picX >= 0 && in(mx, my, picX, buttonY, 12, 12)) {
+            Pictures.chooseAndSend();
+            return true;
+        }
+        if (showingSuggestions()) {
+            int top = suggestionsTop();
+            for (int i = 0; i < suggestions.size(); i++) {
+                if (in(mx, my, 2, top + i * ROW, 160, ROW)) {
+                    accept(suggestions.get(i));
+                    return true;
+                }
+            }
+        }
+        if (pickerOpen) {
+            int px = pickerX(), py = pickerY();
+            if (in(mx, my, px, py, COLS * CELL + 4, pickerHeight())) {
+                // group tabs along the top
+                List<Emoji> firstOfGroup = groupIcons();
+                for (int g = 0; g < firstOfGroup.size(); g++) {
+                    if (in(mx, my, px + 2 + g * 14, py + 2, 13, 13)) {
+                        group = g;
+                        scroll = 0;
+                        return true;
+                    }
+                }
+                List<Emoji> list = currentGroup();
+                int col = (int) ((mx - px - 2) / CELL), row = (int) ((my - py - 18) / CELL);
+                if (col >= 0 && col < COLS && row >= 0 && row < ROWS && my >= py + 18) {
+                    int i = (scroll + row) * COLS + col;
+                    if (i < list.size()) insert(list.get(i));
+                }
+                return true;
+            }
+        }
+        for (Tab t : tabs) {
+            if (in(mx, my, t.x, t.y, t.w, ROW)) {
+                SpeakEasyClient.command("ch talk " + (t.channel.isEmpty() ? "all" : t.channel));
+                return true;
+            }
+        }
+        if (Pictures.hovered() != null) {
+            Pictures.openHovered();
+            return true;
+        }
+        return false;
+    }
+
+    public boolean mouseScrolled(double mx, double my, double amount) {
+        if (!pickerOpen || !in(mx, my, pickerX(), pickerY(), COLS * CELL + 4, pickerHeight())) return false;
+        int rows = (currentGroup().size() + COLS - 1) / COLS;
+        scroll = Math.max(0, Math.min(Math.max(0, rows - ROWS), scroll - (int) Math.signum(amount)));
+        return true;
+    }
+
+    private static boolean in(double mx, double my, int x, int y, int w, int h) {
+        return mx >= x && my >= y && mx < x + w && my < y + h;
+    }
+
+    // ---- drawing ----
+
+    private int tabsY() {
+        return input.getY() - ROW - 3;
+    }
+
+    private int suggestionsTop() {
+        int bottom = tabs.isEmpty() ? input.getY() - 3 : tabsY() - 2;
+        return bottom - suggestions.size() * ROW;
+    }
+
+    private int pickerX() { return screenWidth - (COLS * CELL + 4) - 2; }
+    private int pickerHeight() { return 18 + ROWS * CELL + 2; }
+    private int pickerY() { return input.getY() - 3 - pickerHeight(); }
+
+    private List<Emoji> groupIcons() {
+        List<Emoji> out = new ArrayList<>();
+        for (int g = 0; g < EmojiIndex.GROUPS.size(); g++) {
+            List<Emoji> l = SpeakEasyClient.index().group(groupNumber(g));
+            if (!l.isEmpty()) out.add(l.getFirst());
+        }
+        return out;
+    }
+
+    /** Picker tab {@code i} to Emojibase group number; group 2 (skin tones) isn't shipped. */
+    private static int groupNumber(int i) {
+        return i >= 2 ? i + 1 : i;
+    }
+
+    private List<Emoji> currentGroup() {
+        return SpeakEasyClient.index().group(groupNumber(group));
+    }
+
+    public void render(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        refresh();
+        int right = input.getX() + input.getWidth();
+        buttonY = input.getY() - 1;
+        if (emojiOn()) {
+            buttonX = right + 3;
+            Emoji smile = SpeakEasyClient.index().byShortcode("slightly_smiling_face").orElse(null);
+            boolean hot = in(mouseX, mouseY, buttonX, buttonY, 12, 12) || pickerOpen;
+            g.fill(buttonX, buttonY, buttonX + 12, buttonY + 12, hot ? 0x80FFFFFF : 0x40FFFFFF);
+            if (smile != null) g.blitSprite(GuiPipeline.TEXTURED, EmojiChat.sprite(smile), buttonX + 1, buttonY + 1, 10, 10);
+        }
+        picX = -1;
+        if (SpeakEasyClient.pictures()) {
+            picX = (emojiOn() ? buttonX + 14 : right + 3);
+            boolean hot = in(mouseX, mouseY, picX, buttonY, 12, 12);
+            g.fill(picX, buttonY, picX + 12, buttonY + 12, hot ? 0x80FFFFFF : 0x40FFFFFF);
+            Emoji frame = SpeakEasyClient.index().byShortcode("frame_with_picture").orElse(null);
+            if (frame != null) g.blitSprite(GuiPipeline.TEXTURED, EmojiChat.sprite(frame), picX + 1, buttonY + 1, 10, 10);
+            if (hot) g.setTooltipForNextFrame(font, Component.translatable("speakeasy.client.send_picture"), mouseX, mouseY);
+        }
+
+        // channel tabs
+        tabs.clear();
+        List<String> chans = SpeakEasyClient.channels();
+        if (!chans.isEmpty()) {
+            int x = 2, y = tabsY();
+            List<String> all = new ArrayList<>();
+            all.add("");
+            all.addAll(chans);
+            for (String c : all) {
+                Component label = c.isEmpty() ? Component.translatable("speakeasy.client.tab_all") : Component.literal("#" + c);
+                int w = font.width(label) + 6;
+                if (x + w > screenWidth - 2) break;
+                boolean on = c.equals(SpeakEasyClient.focus());
+                g.fill(x, y, x + w, y + ROW, on ? 0xC0306080 : 0x90000000);
+                if (on) g.outline(x, y, w, ROW, 0xFF66AACC);
+                g.text(font, label, x + 3, y + 2, on ? 0xFFFFFFFF : 0xFFAAAAAA, false);
+                tabs.add(new Tab(c, x, y, w));
+                x += w + 2;
+            }
+        }
+
+        if (showingSuggestions()) {
+            int top = suggestionsTop();
+            int w = 0;
+            for (Emoji e : suggestions) w = Math.max(w, font.width(":" + EmojiIndex.bestCode(e, lastTyped) + ":"));
+            w += 18;
+            g.fill(1, top - 1, 3 + w, top + suggestions.size() * ROW, BG);
+            for (int i = 0; i < suggestions.size(); i++) {
+                Emoji e = suggestions.get(i);
+                int y = top + i * ROW;
+                if (i == selected) g.fill(2, y, 2 + w, y + ROW, HILITE);
+                g.blitSprite(GuiPipeline.TEXTURED, EmojiChat.sprite(e), 3, y + 1, 9, 9);
+                g.text(font, ":" + EmojiIndex.bestCode(e, lastTyped) + ":", 15, y + 2, i == selected ? 0xFFFFFF55 : 0xFFDDDDDD, false);
+            }
+        }
+
+        if (pickerOpen && emojiOn()) {
+            int px = pickerX(), py = pickerY();
+            int pw = COLS * CELL + 4;
+            g.fill(px, py, px + pw, py + pickerHeight(), BG);
+            g.outline(px, py, pw, pickerHeight(), BORDER);
+            List<Emoji> icons = groupIcons();
+            for (int i = 0; i < icons.size(); i++) {
+                int tx = px + 2 + i * 14;
+                if (i == group) g.fill(tx, py + 2, tx + 13, py + 15, HILITE);
+                g.blitSprite(GuiPipeline.TEXTURED, EmojiChat.sprite(icons.get(i)), tx + 2, py + 4, 9, 9);
+            }
+            List<Emoji> list = currentGroup();
+            Emoji hover = null;
+            for (int row = 0; row < ROWS; row++) {
+                for (int col = 0; col < COLS; col++) {
+                    int i = (scroll + row) * COLS + col;
+                    if (i >= list.size()) break;
+                    int x = px + 2 + col * CELL, y = py + 18 + row * CELL;
+                    if (in(mouseX, mouseY, x, y, CELL, CELL)) {
+                        g.fill(x, y, x + CELL, y + CELL, HILITE);
+                        hover = list.get(i);
+                    }
+                    g.blitSprite(GuiPipeline.TEXTURED, EmojiChat.sprite(list.get(i)), x + 2, y + 2, 10, 10);
+                }
+            }
+            if (hover != null) g.setTooltipForNextFrame(font, Component.literal(hover.code() + "  " + hover.label()), mouseX, mouseY);
+        }
+    }
+}

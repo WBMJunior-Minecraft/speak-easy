@@ -1,7 +1,6 @@
 {
   "speakeasy.chat.too_fast": "Slow down a little. You can chat again in %s s.",
   "speakeasy.chat.blocked": "That message wasn't sent because it has a word this server doesn't allow.",
-
   "speakeasy.channel.tag_hover": "Channel #%s. Click to send a message here.",
   "speakeasy.channel.none_yet": "You aren't in any channels yet. Try /ch list, or /ch create <name>.",
   "speakeasy.channel.yours": "Your channels:",
@@ -25,7 +24,6 @@
   "speakeasy.channel.owner_mark": " (owner)",
   "speakeasy.channel.closed": "Closed #%s.",
   "speakeasy.channel.closed_note": "%s was closed.",
-
   "speakeasy.channel.result.disabled": "Channels are turned off on this server.",
   "speakeasy.channel.result.bad_name": "Channel names are 2 to 16 letters, numbers, - or _, and some names are kept for the game.",
   "speakeasy.channel.result.taken": "There's already a channel called #%s.",
@@ -41,13 +39,11 @@
   "speakeasy.channel.result.not_a_member": "That player isn't in #%s.",
   "speakeasy.channel.result.self": "You can't do that to yourself.",
   "speakeasy.channel.result.ok": "Done.",
-
   "speakeasy.report.self": "You can't report yourself.",
   "speakeasy.report.sent": "Thanks. Your report about %s went to the staff, with their last few messages.",
   "speakeasy.report.no_reason": "no reason given",
   "speakeasy.report.staff_note": "%s reported %s: %s",
   "speakeasy.report.staff_hover": "See /speakeasy reports",
-
   "speakeasy.staff.reloaded": "Speak Easy settings read again (preset: %s).",
   "speakeasy.staff.no_reports": "No reports since the server started.",
   "speakeasy.staff.report_line": "%s reported %s: %s",
@@ -61,7 +57,6 @@
   "speakeasy.staff.denied": "Picture turned down and deleted.",
   "speakeasy.staff.deleted": "Picture deleted for everyone.",
   "speakeasy.staff.none_waiting": "No pictures are waiting.",
-
   "speakeasy.picture.not_allowed": "This server doesn't let you post pictures.",
   "speakeasy.picture.muted": "Staff have stopped you posting pictures for now.",
   "speakeasy.picture.busy": "Your last picture is still being sent.",
@@ -76,5 +71,21 @@
   "speakeasy.picture.deny_button": "[Deny]",
   "speakeasy.picture.denied": "Staff turned down your picture.",
   "speakeasy.picture.fallback": "[sent a picture]",
-  "speakeasy.picture.fallback_hover": "Install Speak Easy to see pictures in chat."
+  "speakeasy.picture.fallback_hover": "Install Speak Easy to see pictures in chat.",
+  "speakeasy.client.send_picture": "Send a picture (or drop one on the window)",
+  "speakeasy.client.tab_all": "All",
+  "speakeasy.client.picture": "sent a picture",
+  "speakeasy.client.picture_hover": "Open chat and click the picture to see it bigger",
+  "speakeasy.client.picture_click": "Click to see it bigger",
+  "speakeasy.client.picture_loading": "Loading picture...",
+  "speakeasy.client.picture_pending": "Waiting for staff to approve",
+  "speakeasy.client.picture_gone": "Picture removed",
+  "speakeasy.client.viewer": "Picture",
+  "speakeasy.client.cant_send": "This server doesn't take pictures from you right now.",
+  "speakeasy.client.too_big": "That picture is too big. The limit here is %s KB.",
+  "speakeasy.client.not_picture": "That file isn't a PNG, JPEG or GIF.",
+  "speakeasy.client.sending": "Sending %s...",
+  "speakeasy.client.read_failed": "Couldn't read that file.",
+  "speakeasy.staff.not_staff": "Only staff can use that.",
+  "speakeasy.report.off": "Reports are switched off on this server."
 }

@@ -6,7 +6,13 @@
   "mixins": [
     "ServerGamePacketListenerImplMixin"
   ],
-  "client": [],
+  "client": [
+    "client.ChatBackgroundAccessMixin",
+    "client.ChatComponentMixin",
+    "client.ChatFocusedAccessMixin",
+    "client.ChatScreenMixin",
+    "client.GuiMessageMixin"
+  ],
   "server": [],
   "injectors": {
     "defaultRequire": 1
