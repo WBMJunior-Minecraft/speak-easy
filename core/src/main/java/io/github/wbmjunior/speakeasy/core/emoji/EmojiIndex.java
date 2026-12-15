@@ -3,13 +3,12 @@ package io.github.wbmjunior.speakeasy.core.emoji;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 /** Looks emoji up by shortcode or by the emoji text itself, and suggests shortcodes while typing. */
 public final class EmojiIndex {
@@ -102,34 +101,52 @@ public final class EmojiIndex {
     }
 
     /**
-     * Shortcodes for the autocomplete list: ones that start with what was typed come first, then
-     * ones with a word inside that starts with it, then ones whose label does; each in picker order.
+     * Shortcodes for the autocomplete list. An exact match comes first, then shortcodes that start
+     * with what was typed, then ones with a word inside that starts with it, then ones whose label
+     * has it. Within each kind, the shortest matching shortcode comes first, so {@code :hea} offers
+     * {@code :heart:} before {@code :heart_eyes:}; ties keep picker order.
      */
     public List<Emoji> suggest(String typed, int limit) {
         String q = typed.toLowerCase(Locale.ROOT);
-        if (q.isEmpty()) return List.of();
-        Set<Emoji> starts = new LinkedHashSet<>();
-        Set<Emoji> inner = new LinkedHashSet<>();
-        Set<Emoji> labels = new LinkedHashSet<>();
-        for (Emoji e : all) {
+        if (q.isEmpty() || limit <= 0) return List.of();
+        record Hit(Emoji emoji, int kind, int length, int order) {}
+        List<Hit> hits = new ArrayList<>();
+        for (int i = 0; i < all.size(); i++) {
+            Emoji e = all.get(i);
+            int kind = 4, length = Integer.MAX_VALUE;
             for (String c : e.shortcodes()) {
-                if (c.startsWith(q)) starts.add(e);
-                else if (c.contains("_" + q)) inner.add(e);
+                int k;
+                if (c.equals(q)) k = 0;
+                else if (c.startsWith(q)) k = 1;
+                else if (c.contains("_" + q)) k = 2;
+                else continue;
+                if (k < kind || (k == kind && c.length() < length)) {
+                    kind = k;
+                    length = c.length();
+                }
             }
-            if (e.label().toLowerCase(Locale.ROOT).contains(q)) labels.add(e);
+            if (kind == 4 && e.label().toLowerCase(Locale.ROOT).contains(q)) {
+                kind = 3;
+                length = e.label().length();
+            }
+            if (kind < 4) hits.add(new Hit(e, kind, length, i));
         }
-        LinkedHashSet<Emoji> out = new LinkedHashSet<>(starts);
-        out.addAll(inner);
-        out.addAll(labels);
-        List<Emoji> list = new ArrayList<>(out);
-        return Collections.unmodifiableList(list.subList(0, Math.min(limit, list.size())));
+        hits.sort(Comparator.comparingInt(Hit::kind).thenComparingInt(Hit::length).thenComparingInt(Hit::order));
+        List<Emoji> out = new ArrayList<>(Math.min(limit, hits.size()));
+        for (Hit h : hits) {
+            if (out.size() == limit) break;
+            out.add(h.emoji());
+        }
+        return Collections.unmodifiableList(out);
     }
 
     /** The shortcode that best matches what was typed, for showing next to a suggestion. */
     public static String bestCode(Emoji e, String typed) {
         String q = typed.toLowerCase(Locale.ROOT);
-        for (String c : e.shortcodes()) if (c.startsWith(q)) return c;
-        for (String c : e.shortcodes()) if (c.contains("_" + q)) return c;
-        return e.primary();
+        String best = null;
+        for (String c : e.shortcodes()) if (c.startsWith(q) && (best == null || c.length() < best.length())) best = c;
+        if (best != null) return best;
+        for (String c : e.shortcodes()) if (c.contains("_" + q) && (best == null || c.length() < best.length())) best = c;
+        return best != null ? best : e.primary();
     }
 }

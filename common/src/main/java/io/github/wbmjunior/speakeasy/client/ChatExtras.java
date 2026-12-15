@@ -20,6 +20,8 @@ public final class ChatExtras {
     private static final int TAB = InputConstants.KEY_TAB, ENTER = InputConstants.KEY_RETURN, KP_ENTER = InputConstants.KEY_NUMPADENTER,
             ESCAPE = InputConstants.KEY_ESCAPE, UP = InputConstants.KEY_UP, DOWN = InputConstants.KEY_DOWN;
     private static final int ROW = 11;
+    /** Suggestions shown at once; the rest scroll. */
+    private static final int SHOWN = 6, MAX_SUGGESTIONS = 60;
     private static final int COLS = 10, ROWS = 7, CELL = 14;
     private static final int BG = 0xE0101010, HILITE = 0x60FFFFFF, BORDER = 0xFF555555;
 
@@ -31,6 +33,7 @@ public final class ChatExtras {
     private List<Emoji> suggestions = List.of();
     private int suggestionStart = -1;
     private int selected;
+    private int first; // first suggestion on screen
     private String lastTyped;
     private boolean dismissed;
 
@@ -74,9 +77,10 @@ public final class ChatExtras {
         if (typed.equals(lastTyped)) return;
         lastTyped = typed;
         dismissed = false;
-        suggestions = SpeakEasyClient.index().suggest(typed, 6);
+        suggestions = SpeakEasyClient.index().suggest(typed, MAX_SUGGESTIONS);
         suggestionStart = cursor - typed.length() - 1;
         selected = 0;
+        first = 0;
     }
 
     private boolean showingSuggestions() {
@@ -101,21 +105,38 @@ public final class ChatExtras {
         input.insertText((space ? " " : "") + e.code() + " ");
     }
 
+    /** Moves the highlight, wrapping at the ends, and scrolls the list so it stays on screen. */
+    private void select(int i) {
+        int n = suggestions.size();
+        selected = Math.floorMod(i, n);
+        if (selected < first) first = selected;
+        if (selected >= first + SHOWN) first = selected - SHOWN + 1;
+    }
+
+    private int shown() {
+        return Math.min(SHOWN, suggestions.size());
+    }
+
     /** True when the key was used here and the chat screen shouldn't see it. */
-    public boolean keyPressed(int key) {
+    public boolean keyPressed(int key, boolean shift) {
         refresh();
         if (showingSuggestions()) {
             switch (key) {
-                case TAB, ENTER, KP_ENTER -> {
+                case TAB -> {
+                    // Like Minecraft's command suggestions: Tab steps through the list.
+                    select(selected + (shift ? -1 : 1));
+                    return true;
+                }
+                case ENTER, KP_ENTER -> {
                     accept(suggestions.get(selected));
                     return true;
                 }
                 case UP -> {
-                    selected = (selected + suggestions.size() - 1) % suggestions.size();
+                    select(selected - 1);
                     return true;
                 }
                 case DOWN -> {
-                    selected = (selected + 1) % suggestions.size();
+                    select(selected + 1);
                     return true;
                 }
                 case ESCAPE -> {
@@ -144,9 +165,9 @@ public final class ChatExtras {
         }
         if (showingSuggestions()) {
             int top = suggestionsTop();
-            for (int i = 0; i < suggestions.size(); i++) {
-                if (in(mx, my, 2, top + i * ROW, 160, ROW)) {
-                    accept(suggestions.get(i));
+            for (int i = 0; i < shown(); i++) {
+                if (in(mx, my, 2, top + i * ROW, suggestionsWidth() + 4, ROW)) {
+                    accept(suggestions.get(first + i));
                     return true;
                 }
             }
@@ -186,6 +207,15 @@ public final class ChatExtras {
     }
 
     public boolean mouseScrolled(double mx, double my, double amount) {
+        if (showingSuggestions() && suggestions.size() > SHOWN) {
+            int top = suggestionsTop();
+            if (in(mx, my, 0, top - 1, suggestionsWidth() + 8, shown() * ROW + 1)) {
+                int step = amount > 0 ? -1 : amount < 0 ? 1 : 0;
+                first = Math.clamp(first + step, 0, suggestions.size() - SHOWN);
+                selected = Math.clamp(selected, first, first + SHOWN - 1);
+                return true;
+            }
+        }
         if (!pickerOpen || !in(mx, my, pickerX(), pickerY(), COLS * CELL + 4, pickerHeight())) return false;
         int rows = (currentGroup().size() + COLS - 1) / COLS;
         scroll = Math.max(0, Math.min(Math.max(0, rows - ROWS), scroll - (int) Math.signum(amount)));
@@ -204,7 +234,26 @@ public final class ChatExtras {
 
     private int suggestionsTop() {
         int bottom = tabs.isEmpty() ? input.getY() - 3 : tabsY() - 2;
-        return bottom - suggestions.size() * ROW;
+        return bottom - shown() * ROW;
+    }
+
+    private int suggestionsWidth() {
+        int w = 0;
+        for (Emoji e : suggestions) w = Math.max(w, font.width(label(e)));
+        // One very long shortcode further down shouldn't make the whole list wide; it gets cut short.
+        return Math.min(w, MAX_LABEL) + 18;
+    }
+
+    private static final int MAX_LABEL = 110;
+
+    private String label(Emoji e) {
+        return ":" + EmojiIndex.bestCode(e, lastTyped == null ? "" : lastTyped) + ":";
+    }
+
+    private String fitted(Emoji e) {
+        String s = label(e);
+        if (font.width(s) <= MAX_LABEL) return s;
+        return font.plainSubstrByWidth(s, MAX_LABEL - font.width("...")) + "...";
     }
 
     private int pickerX() { return screenWidth - (COLS * CELL + 4) - 2; }
@@ -273,16 +322,26 @@ public final class ChatExtras {
 
         if (showingSuggestions()) {
             int top = suggestionsTop();
-            int w = 0;
-            for (Emoji e : suggestions) w = Math.max(w, font.width(":" + EmojiIndex.bestCode(e, lastTyped) + ":"));
-            w += 18;
-            g.fill(1, top - 1, 3 + w, top + suggestions.size() * ROW, BG);
-            for (int i = 0; i < suggestions.size(); i++) {
-                Emoji e = suggestions.get(i);
+            int w = suggestionsWidth();
+            int n = shown();
+            boolean scrolls = suggestions.size() > SHOWN;
+            int listRight = 3 + w + (scrolls ? 4 : 0);
+            g.fill(1, top - 1, listRight, top + n * ROW, BG);
+            for (int i = 0; i < n; i++) {
+                int at = first + i;
+                Emoji e = suggestions.get(at);
                 int y = top + i * ROW;
-                if (i == selected) g.fill(2, y, 2 + w, y + ROW, HILITE);
+                if (at == selected) g.fill(2, y, 2 + w, y + ROW, HILITE);
                 g.blitSprite(GuiPipeline.TEXTURED, EmojiChat.sprite(e), 3, y + 1, 9, 9);
-                g.text(font, ":" + EmojiIndex.bestCode(e, lastTyped) + ":", 15, y + 2, i == selected ? 0xFFFFFF55 : 0xFFDDDDDD, false);
+                g.text(font, fitted(e), 15, y + 2, at == selected ? 0xFFFFFF55 : 0xFFDDDDDD, false);
+            }
+            if (scrolls) {
+                // A thin bar at the right edge shows there are more, and where the list is.
+                int trackTop = top, trackH = n * ROW;
+                int barH = Math.max(6, trackH * SHOWN / suggestions.size());
+                int barY = trackTop + (trackH - barH) * first / (suggestions.size() - SHOWN);
+                g.fill(listRight - 3, trackTop, listRight - 1, trackTop + trackH, 0x40FFFFFF);
+                g.fill(listRight - 3, barY, listRight - 1, barY + barH, 0xC0FFFFFF);
             }
         }
 
