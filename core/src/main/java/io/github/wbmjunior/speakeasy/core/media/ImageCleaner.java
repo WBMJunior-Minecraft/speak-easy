@@ -44,6 +44,9 @@ public final class ImageCleaner {
         public static final Limits DEFAULT = new Limits(512, 60, 4_000_000L);
     }
 
+    /** Tallest frame strip kept; game textures can't be taller than this on most graphics cards. */
+    public static final int MAX_SHEET_HEIGHT = 8192;
+
     private ImageCleaner() {}
 
     /** What the first bytes of a file say it is. */
@@ -107,7 +110,8 @@ public final class ImageCleaner {
         checkSize(screenW, screenH);
         int[] size = fit(screenW, screenH, limits.maxSide());
         long perFrame = (long) size[0] * size[1];
-        int maxFrames = (int) Math.max(1, Math.min(limits.maxFrames(), limits.maxSheetPixels() / perFrame));
+        int maxFrames = (int) Math.max(1, Math.min(Math.min(limits.maxFrames(), limits.maxSheetPixels() / perFrame),
+                MAX_SHEET_HEIGHT / size[1]));
 
         BufferedImage canvas = new BufferedImage(screenW, screenH, BufferedImage.TYPE_INT_ARGB);
         List<BufferedImage> frames = new ArrayList<>();

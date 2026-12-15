@@ -119,6 +119,13 @@ class ImageCleanerTest {
     }
 
     @Test
+    void gifStripNeverGetsTallerThanATexture() throws Exception {
+        CleanImage clean = ImageCleaner.clean(gif(300, 2), new ImageCleaner.Limits(512, 1000, Long.MAX_VALUE));
+        assertEquals(ImageCleaner.MAX_SHEET_HEIGHT / 32, clean.frames());
+        assertTrue(clean.height() * clean.frames() <= ImageCleaner.MAX_SHEET_HEIGHT);
+    }
+
+    @Test
     void storeKeepsOneCopyAndExpires(@TempDir Path dir) throws Exception {
         MediaStore store = new MediaStore(dir);
         CleanImage img = ImageCleaner.clean(encode(solid(8, 8, Color.BLACK, BufferedImage.TYPE_INT_RGB), "png"), ImageCleaner.Limits.DEFAULT);
