@@ -71,4 +71,16 @@ class EmojiIndexTest {
         // Every sprite name has to be a valid Minecraft resource path.
         for (Emoji e : real.all()) assertTrue(e.sprite().matches("[a-z0-9-]+"), e.sprite());
     }
+
+    @Test
+    void shortAndExactMatchesComeFirst() throws IOException {
+        Path tsv = Path.of("../common/src/main/resources/assets/speakeasy/emoji/emoji.tsv");
+        if (!Files.exists(tsv)) return;
+        EmojiIndex real = EmojiIndex.parse(Files.readAllLines(tsv));
+        List<Emoji> hea = real.suggest("hea", 50);
+        assertEquals(real.byShortcode("heart").orElseThrow(), hea.getFirst());
+        assertTrue(hea.size() > 6, "more than one screen of suggestions to scroll through");
+        assertEquals(real.byShortcode("smile").orElseThrow(), real.suggest("smile", 50).getFirst());
+        assertEquals(real.byShortcode("fire").orElseThrow(), real.suggest("fir", 50).getFirst());
+    }
 }

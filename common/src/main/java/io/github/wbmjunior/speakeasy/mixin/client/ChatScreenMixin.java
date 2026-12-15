@@ -37,7 +37,7 @@ abstract class ChatScreenMixin extends Screen {
 
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void speakeasy$key(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
-        if (speakeasy$extras != null && speakeasy$extras.keyPressed(event.key())) cir.setReturnValue(true);
+        if (speakeasy$extras != null && speakeasy$extras.keyPressed(event.key(), event.hasShiftDown())) cir.setReturnValue(true);
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)

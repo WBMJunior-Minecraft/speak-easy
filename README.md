@@ -2,7 +2,7 @@
 
 A bigger, friendlier chat for Minecraft 26.4, on Fabric and NeoForge.
 
-- **Emoji:** type `:heart:` or `:tada:` and it shows as a Twemoji picture. Start typing `:hea` and pick from suggestions with Tab, or open the picker with the smiley button at the end of the chat box. All 1,868 standard emoji are there.
+- **Emoji:** type `:heart:` or `:tada:` and it shows as a Twemoji picture. Start typing `:hea` for suggestions: Tab or the arrow keys move through them (the mouse wheel scrolls), and Enter or a click picks one. Or open the picker with the smiley button at the end of the chat box. All 1,868 standard emoji are there.
 - **Channels:** each player can make a few chat channels, public or invite-only. Tabs above the chat box switch where your chat goes.
 - **Pictures and GIFs:** send a PNG, JPEG or GIF with the picture button or by dropping the file on the game window. It shows right in chat; click it to see it bigger. The server cleans every picture (re-encodes it, strips hidden data, shrinks it) before anyone sees it.
 - **Safety tools for staff:** a word filter, a chat rate limit, `/report`, picture approval, muting a player's pictures, and deleting a picture from everyone's chat.

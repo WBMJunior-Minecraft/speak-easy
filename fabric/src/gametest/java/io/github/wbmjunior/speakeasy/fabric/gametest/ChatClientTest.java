@@ -45,10 +45,16 @@ public class ChatClientTest implements FabricClientGameTest {
             context.getInput().typeChars("I :hea");
             context.waitTicks(2);
             context.takeScreenshot("speakeasy-suggestions");
-            context.getInput().pressKey(InputConstants.KEY_TAB);
+            // Tab steps down the list, which scrolls past the six on screen; Up steps back.
+            for (int i = 0; i < 8; i++) context.getInput().pressKey(InputConstants.KEY_TAB);
+            context.waitTicks(2);
+            context.takeScreenshot("speakeasy-suggestions-scrolled");
+            for (int i = 0; i < 8; i++) context.getInput().pressKey(InputConstants.KEY_UP);
+            context.waitTicks(1);
+            context.getInput().pressKey(InputConstants.KEY_RETURN);
             context.waitTicks(2);
             String typed = context.computeOnClient(c -> ((ChatScreen) c.gui.screen()).getFocused() instanceof net.minecraft.client.gui.components.EditBox b ? b.getValue() : "");
-            check(typed.startsWith("I :heart"), "Tab should finish the shortcode, got " + typed);
+            check(typed.startsWith("I :heart: "), "Enter should finish the shortcode with :heart:, got " + typed);
             context.getInput().typeChars("this mod");
             context.getInput().pressKey(InputConstants.KEY_RETURN);
             context.waitTicks(10);
