@@ -3,6 +3,7 @@
 A bigger, friendlier chat for Minecraft 26.4, on Fabric and NeoForge.
 
 - **Emoji:** type `:heart:` or `:tada:` and it shows as a Twemoji picture. Start typing `:hea` for suggestions: like commands, Tab fills in the top one and each Tab (or arrow key) after that fills in the next, the mouse wheel scrolls, and Enter or a click finishes it. Or open the picker with the smiley button at the end of the chat box. All 1,868 standard emoji are there.
+- **@mentions:** type `@` to pick from the players online, shown with their faces. Online players' names are colored in chat, and a message that mentions you gets a gold bar beside it and plays a bell.
 - **Channels:** each player can make a few chat channels, public or invite-only. Tabs above the chat box switch where your chat goes.
 - **Pictures and GIFs:** send a PNG, JPEG or GIF with the picture button or by dropping the file on the game window. It shows right in chat; click it to see it bigger. The server cleans every picture (re-encodes it, strips hidden data, shrinks it) before anyone sees it.
 - **Safety tools for staff:** a word filter, a chat rate limit, `/report`, picture approval, muting a player's pictures, and deleting a picture from everyone's chat.
@@ -19,7 +20,7 @@ Settings live in `config/speakeasy.properties`, made the first time the server s
 | `friends` (default) | People who know each other | On | Private allowed | Off |
 | `open` | Public servers | Staff approve each one | Private allowed | On, with limits |
 
-The word list is `config/speakeasy-words.txt`. Channels, pictures and the moderation log are kept in the world folder under `speakeasy/`.
+The word list is `config/speakeasy-words.txt`. Channels, pictures, pictures waiting for approval and the moderation log are kept in the world folder under `speakeasy/`.
 
 ### Commands
 
@@ -45,11 +46,12 @@ Staff are players at `staff.permission_level` (2 by default, which is ops).
 ./gradlew build
 ```
 
-Jars land in `fabric/build/libs` and `neoforge/build/libs`. `scripts/run-client-xvfb.sh` runs the Fabric client test in a virtual screen and saves screenshots of the chat box.
+Jars land in `fabric/build/libs` and `neoforge/build/libs`. `scripts/run-client-xvfb.sh` runs the Fabric client test in a virtual screen and saves screenshots of the chat box. Releasing is in `RELEASING.md`.
 
 ## Credits
 
 - Emoji graphics are [Twemoji](https://github.com/jdecked/twemoji), copyright Twitter, Inc and other contributors, licensed under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/). The SVG drawings were turned into 32x32 PNG pictures.
+- The mod icon is the Twemoji grin and framed picture, cut from an in-game screenshot by `scripts/make_icon.py`.
 - Emoji names and shortcodes come from [Emojibase](https://emojibase.dev) (MIT license).
 - Full notices are in `common/src/main/resources/assets/speakeasy/emoji/CREDITS.txt`, which ships inside the mod.
 

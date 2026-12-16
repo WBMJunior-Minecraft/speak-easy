@@ -6,6 +6,11 @@
   "description": "${description}",
   "authors": ["${mod_author}", "${mod_coauthor}"],
   "license": "${license}",
+  "icon": "assets/speakeasy/icon.png",
+  "contact": {
+    "sources": "https://github.com/WBMJunior-Minecraft/speak-easy",
+    "issues": "https://github.com/WBMJunior-Minecraft/speak-easy/issues"
+  },
   "environment": "*",
   "entrypoints": {
     "main": ["io.github.wbmjunior.speakeasy.fabric.SpeakEasyFabric"],

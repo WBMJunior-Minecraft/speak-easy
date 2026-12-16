@@ -57,8 +57,11 @@ public final class SpeakEasyServer {
     final Map<UUID, Upload> uploads = new HashMap<>();
     private final Map<UUID, Deque<String>> recent = new HashMap<>();
     private final Set<UUID> pictureMuted = new HashSet<>();
-    /** Pictures waiting for staff approval: who posted, and the channel it goes to ("" for everyone). */
-    final Map<String, Pending> pending = new HashMap<>();
+    /**
+     * Pictures waiting for staff approval: who posted, and the channel it goes to ("" for everyone).
+     * Kept in pending.tsv so a restart doesn't lose them; change it only through the methods below.
+     */
+    private final Map<String, Pending> pending = new java.util.LinkedHashMap<>();
     private long lastSave;
     private long lastPurge;
 
@@ -75,6 +78,7 @@ public final class SpeakEasyServer {
         this.log = new ModLog(dataDir.resolve("moderation.log"));
         this.reportLog = new ModLog(dataDir.resolve("reports.log"));
         loadMuted();
+        loadPending();
         reload();
     }
 
@@ -284,6 +288,65 @@ public final class SpeakEasyServer {
             Files.move(tmp, bookFile(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
             SpeakEasy.LOG.warn("Couldn't save channels", e);
+        }
+    }
+
+    /** Pictures waiting for approval, oldest first. */
+    Map<String, Pending> pending() {
+        return java.util.Collections.unmodifiableMap(pending);
+    }
+
+    void addPending(String id, Pending p) {
+        pending.put(id, p);
+        savePending();
+    }
+
+    /** Takes a picture off the waiting list, returning what it was waiting with, or null. */
+    @Nullable Pending takePending(String id) {
+        Pending p = pending.remove(id);
+        if (p != null) savePending();
+        return p;
+    }
+
+    private Path pendingFile() {
+        return dataDir.resolve("pending.tsv");
+    }
+
+    private void loadPending() {
+        Path f = pendingFile();
+        if (!Files.isRegularFile(f)) return;
+        try {
+            for (String line : Files.readAllLines(f, StandardCharsets.UTF_8)) {
+                if (line.isBlank() || line.startsWith("#")) continue;
+                String[] parts = line.split("\t", -1);
+                if (parts.length < 2) continue;
+                try {
+                    String id = parts[0];
+                    // Skip pictures that were deleted or approved while the server was off.
+                    if (media.get(id).map(MediaStore.Entry::approved).orElse(true)) continue;
+                    pending.put(id, new Pending(UUID.fromString(parts[1]), parts.length > 2 ? parts[2] : ""));
+                } catch (IllegalArgumentException e) {
+                    // skip a damaged line
+                }
+            }
+        } catch (IOException e) {
+            SpeakEasy.LOG.warn("Couldn't read {}", f, e);
+        }
+    }
+
+    private void savePending() {
+        List<String> lines = new ArrayList<>();
+        lines.add("# Pictures waiting for staff approval: picture, poster, channel (empty for everyone).");
+        for (Map.Entry<String, Pending> e : pending.entrySet()) {
+            lines.add(e.getKey() + "\t" + e.getValue().poster() + "\t" + e.getValue().channel());
+        }
+        try {
+            Files.createDirectories(dataDir);
+            Path tmp = dataDir.resolve("pending.tsv.tmp");
+            Files.write(tmp, lines, StandardCharsets.UTF_8);
+            Files.move(tmp, pendingFile(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            SpeakEasy.LOG.warn("Couldn't save pictures waiting for approval", e);
         }
     }
 

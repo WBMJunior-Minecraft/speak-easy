@@ -1,5 +1,6 @@
 package io.github.wbmjunior.speakeasy.fabric.gametest;
 
+import io.github.wbmjunior.speakeasy.client.MentionChat;
 import io.github.wbmjunior.speakeasy.client.PictureScreen;
 import io.github.wbmjunior.speakeasy.client.Pictures;
 import io.github.wbmjunior.speakeasy.client.SpeakEasyClient;
@@ -38,6 +39,19 @@ public class ChatClientTest implements FabricClientGameTest {
             world.getServer().runCommand("say The server can use them too :tada: :heart:");
             context.waitTicks(10);
             context.takeScreenshot("speakeasy-emoji-chat-closed");
+
+            // Someone mentioning you gets a gold bar and a ping; your own message doesn't.
+            String me = context.computeOnClient(c -> c.getUser().getName());
+            int before = context.computeOnClient(c -> MentionChat.mentionsSeen());
+            context.runOnClient(c -> c.getConnection().sendChat("Talking to myself, @" + me));
+            world.getServer().runCommand("tellraw @a \"<Alex> hey @" + me + " come see the base :house:\"");
+            context.waitTicks(10);
+            int after = context.computeOnClient(c -> MentionChat.mentionsSeen());
+            check(after == before + 1, "one message should mention you, counted " + (after - before));
+            context.setScreen(() -> new ChatScreen("", false));
+            context.waitTicks(2);
+            context.takeScreenshot("speakeasy-mention");
+            context.setScreen(() -> null);
 
             // Typing :hea shows suggestions.
             context.setScreen(() -> new ChatScreen("", false));

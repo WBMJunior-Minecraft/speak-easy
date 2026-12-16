@@ -3,18 +3,26 @@ package io.github.wbmjunior.speakeasy.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.wbmjunior.speakeasy.core.emoji.Emoji;
 import io.github.wbmjunior.speakeasy.core.emoji.EmojiIndex;
+import io.github.wbmjunior.speakeasy.core.chat.Mentions;
 import io.github.wbmjunior.speakeasy.core.emoji.EmojiText;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.PlayerFaceExtractor;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.PlayerSkin;
+import org.jspecify.annotations.Nullable;
 
 /**
- * Everything Speak Easy adds to the chat box: {@code :shortcode} suggestions while typing, the
- * emoji picker behind the smiley button, the channel tabs, and the picture button.
+ * Everything Speak Easy adds to the chat box: {@code :shortcode} and {@code @name} suggestions
+ * while typing, the emoji picker behind the smiley button, the channel tabs, and the picture button.
  */
 public final class ChatExtras {
     private static final int TAB = InputConstants.KEY_TAB, ENTER = InputConstants.KEY_RETURN, KP_ENTER = InputConstants.KEY_NUMPADENTER,
@@ -30,7 +38,7 @@ public final class ChatExtras {
     private final int screenWidth;
 
     // suggestions
-    private List<Emoji> suggestions = List.of();
+    private List<Item> suggestions = List.of();
     private int suggestionStart = -1;
     private int selected;
     private int first; // first suggestion on screen
@@ -50,6 +58,9 @@ public final class ChatExtras {
     private final List<Tab> tabs = new ArrayList<>();
 
     private record Tab(String channel, int x, int y, int w) {}
+
+    /** One suggestion: the text it fills in, and the emoji or player face drawn beside it. */
+    private record Item(String text, @Nullable Emoji emoji, @Nullable PlayerSkin skin) {}
 
     public ChatExtras(EditBox input, Font font, int screenWidth) {
         this.input = input;
@@ -72,18 +83,41 @@ public final class ChatExtras {
         // While stepping through the list the box holds a finished :code:, which would close it.
         if (filled != null && filled.equals(value) && !suggestions.isEmpty()) return;
         filled = null;
-        String typed = emojiOn() && !value.startsWith("/") ? EmojiText.typingShortcode(value, cursor) : null;
-        if (typed == null) {
+        boolean command = value.startsWith("/");
+        String typed = emojiOn() && !command ? EmojiText.typingShortcode(value, cursor) : null;
+        String name = typed == null && !command ? Mentions.typing(value, cursor) : null;
+        // lastTyped keeps the @ for names, so ":ste" and "@ste" don't look the same.
+        String key = typed != null ? typed : name != null ? "@" + name : null;
+        if (key == null) {
             suggestions = List.of();
             lastTyped = null;
             dismissed = false;
             return;
         }
-        if (typed.equals(lastTyped)) return;
-        lastTyped = typed;
+        if (key.equals(lastTyped)) return;
+        lastTyped = key;
         dismissed = false;
-        suggestions = SpeakEasyClient.index().suggest(typed, MAX_SUGGESTIONS);
-        suggestionStart = cursor - typed.length() - 1;
+        List<Item> items = new ArrayList<>();
+        if (typed != null) {
+            for (Emoji e : SpeakEasyClient.index().suggest(typed, MAX_SUGGESTIONS)) {
+                items.add(new Item(":" + EmojiIndex.bestCode(e, typed) + ":", e, null));
+            }
+            suggestionStart = cursor - typed.length() - 1;
+        } else {
+            Map<String, PlayerInfo> players = new LinkedHashMap<>();
+            String me = MentionChat.myName();
+            for (PlayerInfo info : MentionChat.online()) {
+                String n = info.getProfile().name();
+                if (!n.equalsIgnoreCase(me)) players.put(n.toLowerCase(Locale.ROOT), info);
+            }
+            List<String> names = new ArrayList<>();
+            for (PlayerInfo info : players.values()) names.add(info.getProfile().name());
+            for (String n : Mentions.suggest(name, names, MAX_SUGGESTIONS)) {
+                items.add(new Item("@" + n, null, players.get(n.toLowerCase(Locale.ROOT)).getSkin()));
+            }
+            suggestionStart = cursor - name.length() - 1;
+        }
+        suggestions = items;
         selected = 0;
         first = 0;
     }
@@ -92,11 +126,11 @@ public final class ChatExtras {
         return !dismissed && !suggestions.isEmpty();
     }
 
-    private void accept(Emoji e) {
+    private void accept(Item item) {
         String value = input.getValue();
         int cursor = input.getCursorPosition();
         if (suggestionStart < 0 || suggestionStart > cursor) return;
-        String code = ":" + EmojiIndex.bestCode(e, lastTyped == null ? "" : lastTyped) + ": ";
+        String code = item.text() + " ";
         input.setValue(value.substring(0, suggestionStart) + code + value.substring(cursor));
         input.setCursorPosition(suggestionStart + code.length());
         suggestions = List.of();
@@ -109,7 +143,7 @@ public final class ChatExtras {
         String value = input.getValue();
         int cursor = input.getCursorPosition();
         if (suggestionStart < 0 || suggestionStart > cursor) return;
-        String code = ":" + EmojiIndex.bestCode(suggestions.get(selected), lastTyped == null ? "" : lastTyped) + ":";
+        String code = suggestions.get(selected).text();
         input.setValue(value.substring(0, suggestionStart) + code + value.substring(cursor));
         input.setCursorPosition(suggestionStart + code.length());
         filled = input.getValue();
@@ -261,19 +295,15 @@ public final class ChatExtras {
 
     private int suggestionsWidth() {
         int w = 0;
-        for (Emoji e : suggestions) w = Math.max(w, font.width(label(e)));
+        for (Item item : suggestions) w = Math.max(w, font.width(item.text()));
         // One very long shortcode further down shouldn't make the whole list wide; it gets cut short.
         return Math.min(w, MAX_LABEL) + 18;
     }
 
     private static final int MAX_LABEL = 110;
 
-    private String label(Emoji e) {
-        return ":" + EmojiIndex.bestCode(e, lastTyped == null ? "" : lastTyped) + ":";
-    }
-
-    private String fitted(Emoji e) {
-        String s = label(e);
+    private String fitted(Item item) {
+        String s = item.text();
         if (font.width(s) <= MAX_LABEL) return s;
         return font.plainSubstrByWidth(s, MAX_LABEL - font.width("...")) + "...";
     }
@@ -352,11 +382,12 @@ public final class ChatExtras {
             g.fill(1, top - 1, listRight, top + n * ROW, BG);
             for (int i = 0; i < n; i++) {
                 int at = first + i;
-                Emoji e = suggestions.get(at);
+                Item item = suggestions.get(at);
                 int y = top + i * ROW;
                 if (at == selected) g.fill(2, y, 2 + w, y + ROW, HILITE);
-                g.blitSprite(GuiPipeline.TEXTURED, EmojiChat.sprite(e), 3, y + 1, 9, 9);
-                g.text(font, fitted(e), 15, y + 2, at == selected ? 0xFFFFFF55 : 0xFFDDDDDD, false);
+                if (item.emoji() != null) g.blitSprite(GuiPipeline.TEXTURED, EmojiChat.sprite(item.emoji()), 3, y + 1, 9, 9);
+                else if (item.skin() != null) PlayerFaceExtractor.extractRenderState(g, item.skin(), 3, y + 1, 9);
+                g.text(font, fitted(item), 15, y + 2, at == selected ? 0xFFFFFF55 : 0xFFDDDDDD, false);
             }
             if (scrolls) {
                 // A thin bar at the right edge shows there are more, and where the list is.

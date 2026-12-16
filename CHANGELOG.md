@@ -1,0 +1,13 @@
+# Changelog
+
+## 1.0.0
+
+First release, for Minecraft 26.4 on Fabric and NeoForge.
+
+- **Emoji:** `:shortcodes:` and typed emoji show as Twemoji pictures in chat. Typing `:hea` suggests matches, shortest first. Like commands, Tab fills in the top one and each Tab or arrow key after that fills in the next. The smiley button opens a picker with all 1,868 standard emoji.
+- **@mentions:** typing `@` suggests the players online, with their faces. Names of online players are colored in chat. A message that mentions you gets a gold bar beside it and plays a bell.
+- **Channels:** players can make public or invite-only chat channels, with tabs above the chat box to switch where chat goes.
+- **Pictures and GIFs:** send a PNG, JPEG or GIF with the picture button or by dropping the file on the game window. The server cleans every picture before anyone sees it. Click one in chat to see it bigger.
+- **Staff tools:** a word filter, a chat rate limit, `/report`, picture approval, muting a player's pictures, and deleting a picture from everyone's chat. Pictures waiting for approval are kept through a server restart.
+- **Presets:** `camp` for young players, `friends` (the default) and `open` for public servers.
+- Players without Speak Easy can still join a server that has it.

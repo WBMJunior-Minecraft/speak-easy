@@ -13,7 +13,8 @@
 # - NeoForge has no client gametest runner, so client tests run on Fabric only.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
-export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64  # Loom 1.19 needs Java 25
+# Loom 1.19 needs Java 25; use this machine's if it has one where Debian puts it.
+if [ -d /usr/lib/jvm/java-25-openjdk-amd64 ]; then export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64; fi
 export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe SDL_VIDEO_FORCE_EGL=1
 
 display=${SE_XVFB_DISPLAY:-:77}
