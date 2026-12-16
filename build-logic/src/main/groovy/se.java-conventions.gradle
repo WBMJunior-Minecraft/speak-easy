@@ -15,4 +15,4 @@ tasks.withType(JavaCompile).configureEach {
     options.release = Integer.parseInt(project.property('java_version').toString())
 }
 
-base { archivesName = "${project.property('mod_id')}-${project.name}" }
+base { archivesName = "${project.property('mod_id')}-${project.name}-${project.property('minecraft_version')}" }

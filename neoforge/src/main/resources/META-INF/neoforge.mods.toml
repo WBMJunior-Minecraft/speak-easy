@@ -1,12 +1,15 @@
 modLoader="javafml"
 loaderVersion="${neoforge_loader_version_range}"
 license="${license}"
+issueTrackerURL="https://github.com/WBMJunior-Minecraft/speak-easy/issues"
 
 [[mods]]
 modId="${mod_id}"
 version="${version}"
 displayName="${mod_name}"
 authors="${mod_author}, ${mod_coauthor}"
+logoFile="assets/speakeasy/icon.png"
+displayURL="https://github.com/WBMJunior-Minecraft/speak-easy"
 description='''${description}'''
 
 [[mixins]]

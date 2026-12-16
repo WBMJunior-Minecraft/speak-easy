@@ -131,7 +131,7 @@ public final class PictureService {
             post(s, e, player.getUUID(), channel);
             return;
         }
-        s.pending.put(e.id(), new SpeakEasyServer.Pending(player.getUUID(), channel));
+        s.addPending(e.id(), new SpeakEasyServer.Pending(player.getUUID(), channel));
         s.log().write(player.getPlainTextName() + " sent picture " + e.id() + " for approval" + where(channel));
         // The poster sees their own picture marked as waiting; staff see it with buttons.
         if (SpeakNet.hasMod(player)) {
@@ -248,7 +248,7 @@ public final class PictureService {
         try {
             switch (what) {
                 case "approve" -> {
-                    SpeakEasyServer.Pending p = s.pending.remove(id);
+                    SpeakEasyServer.Pending p = s.takePending(id);
                     Optional<MediaStore.Entry> e = s.media().setApproved(id, true);
                     if (e.isEmpty()) break;
                     s.log().write(who + " approved picture " + id);
@@ -256,7 +256,7 @@ public final class PictureService {
                     source.sendSuccess(() -> Msg.t("speakeasy.staff.approved"), false);
                 }
                 case "deny" -> {
-                    SpeakEasyServer.Pending p = s.pending.remove(id);
+                    SpeakEasyServer.Pending p = s.takePending(id);
                     Optional<MediaStore.Entry> e = s.media().get(id);
                     s.media().delete(id);
                     s.log().write(who + " turned down picture " + id);
@@ -267,7 +267,7 @@ public final class PictureService {
                     source.sendSuccess(() -> Msg.t("speakeasy.staff.denied"), false);
                 }
                 case "delete" -> {
-                    s.pending.remove(id);
+                    s.takePending(id);
                     s.media().delete(id);
                     s.log().write(who + " deleted picture " + id);
                     removeEverywhere(s, id);
@@ -290,14 +290,14 @@ public final class PictureService {
 
     public static int listWaiting(CommandSourceStack source) {
         SpeakEasyServer s = SpeakEasyServer.get(source.getServer());
-        if (s.pending.isEmpty()) {
+        if (s.pending().isEmpty()) {
             source.sendSystemMessage(Msg.t("speakeasy.staff.none_waiting"));
             return 0;
         }
-        for (Map.Entry<String, SpeakEasyServer.Pending> e : s.pending.entrySet()) {
+        for (Map.Entry<String, SpeakEasyServer.Pending> e : s.pending().entrySet()) {
             String name = s.media().get(e.getKey()).map(MediaStore.Entry::posterName).orElse("?");
             source.sendSystemMessage(approvalLine(Component.literal(name), e.getKey(), e.getValue().channel()));
         }
-        return s.pending.size();
+        return s.pending().size();
     }
 }

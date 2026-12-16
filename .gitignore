@@ -9,3 +9,4 @@ run/
 bench-results/raw/
 26.4-test/
 screenshots/
+__pycache__/

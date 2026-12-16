@@ -79,6 +79,7 @@
   "speakeasy.client.picture_click": "Click to see it bigger",
   "speakeasy.client.picture_loading": "Loading picture...",
   "speakeasy.client.picture_pending": "Waiting for staff to approve",
+  "speakeasy.client.mentions_you": "Mentions you",
   "speakeasy.client.picture_gone": "Picture removed",
   "speakeasy.client.viewer": "Picture",
   "speakeasy.client.cant_send": "This server doesn't take pictures from you right now.",
