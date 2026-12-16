@@ -263,6 +263,7 @@ public final class ChatExtras {
     }
 
     public boolean mouseScrolled(double mx, double my, double amount) {
+        Pictures.forgetHover();
         if (showingSuggestions() && suggestions.size() > SHOWN) {
             int top = suggestionsTop();
             if (in(mx, my, 0, top - 1, suggestionsWidth() + 8, shown() * ROW + 1)) {

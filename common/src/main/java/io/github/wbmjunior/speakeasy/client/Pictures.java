@@ -84,6 +84,7 @@ public final class Pictures {
     private static Post adding;
     private static Post hovered;
     private static long hoveredAt;
+    private static double hoveredX, hoveredY;
     private static int nextUpload = 1;
 
     // ---- from the server ----
@@ -289,8 +290,11 @@ public final class Pictures {
         }
         boolean mouseOver = hover != null && hover.over(0, y0, r.width(), y1);
         if (mouseOver) {
+            Minecraft mc = Minecraft.getInstance();
             hovered = r.post();
             hoveredAt = Util.getMillis();
+            hoveredX = mc.mouseHandler.getScaledXPos(mc.getWindow());
+            hoveredY = mc.mouseHandler.getScaledYPos(mc.getWindow());
         }
         return mouseOver;
     }
@@ -305,9 +309,20 @@ public final class Pictures {
         return 0;
     }
 
-    /** The picture under the mouse in the open chat, if it was drawn just now. */
+    /**
+     * The picture under the mouse in the open chat: it was under the mouse when last drawn, and
+     * the mouse hasn't moved since. Not a short time limit, so a click still works at low fps.
+     */
     static Post hovered() {
-        return hovered != null && Util.getMillis() - hoveredAt < 100 ? hovered : null;
+        if (hovered == null || Util.getMillis() - hoveredAt > 2000) return null;
+        Minecraft mc = Minecraft.getInstance();
+        double x = mc.mouseHandler.getScaledXPos(mc.getWindow()), y = mc.mouseHandler.getScaledYPos(mc.getWindow());
+        return Math.abs(x - hoveredX) < 0.5 && Math.abs(y - hoveredY) < 0.5 ? hovered : null;
+    }
+
+    /** Chat scrolled, so whatever was under the mouse may have moved away. */
+    static void forgetHover() {
+        hovered = null;
     }
 
     public static void openHovered() {
