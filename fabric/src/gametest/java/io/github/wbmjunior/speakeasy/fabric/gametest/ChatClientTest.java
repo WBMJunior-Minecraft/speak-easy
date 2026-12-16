@@ -45,12 +45,20 @@ public class ChatClientTest implements FabricClientGameTest {
             context.getInput().typeChars("I :hea");
             context.waitTicks(2);
             context.takeScreenshot("speakeasy-suggestions");
-            // Tab steps down the list, which scrolls past the six on screen; Up steps back.
-            for (int i = 0; i < 8; i++) context.getInput().pressKey(InputConstants.KEY_TAB);
+            // Like commands: the first Tab fills in the top suggestion and keeps the list open,
+            // each Tab after fills in the next, and the list scrolls past the six on screen.
+            context.getInput().pressKey(InputConstants.KEY_TAB);
+            context.waitTicks(2);
+            String first = boxText(context);
+            check(first.equals("I :heart:"), "first Tab should fill in :heart:, got " + first);
+            for (int i = 0; i < 7; i++) context.getInput().pressKey(InputConstants.KEY_TAB);
             context.waitTicks(2);
             context.takeScreenshot("speakeasy-suggestions-scrolled");
-            for (int i = 0; i < 8; i++) context.getInput().pressKey(InputConstants.KEY_UP);
+            String eighth = boxText(context);
+            check(!eighth.equals("I :heart:") && eighth.startsWith("I :he") && eighth.endsWith(":"), "Tab should fill in each one it moves to, got " + eighth);
+            for (int i = 0; i < 7; i++) context.getInput().pressKey(InputConstants.KEY_UP);
             context.waitTicks(1);
+            check(boxText(context).equals("I :heart:"), "Up should fill in as it moves back, got " + boxText(context));
             context.getInput().pressKey(InputConstants.KEY_RETURN);
             context.waitTicks(2);
             String typed = context.computeOnClient(c -> ((ChatScreen) c.gui.screen()).getFocused() instanceof net.minecraft.client.gui.components.EditBox b ? b.getValue() : "");
@@ -139,5 +147,9 @@ public class ChatClientTest implements FabricClientGameTest {
 
     private static void check(boolean ok, String what) {
         if (!ok) throw new AssertionError(what);
+    }
+
+    private static String boxText(ClientGameTestContext context) {
+        return context.computeOnClient(c -> ((ChatScreen) c.gui.screen()).getFocused() instanceof net.minecraft.client.gui.components.EditBox b ? b.getValue() : "");
     }
 }

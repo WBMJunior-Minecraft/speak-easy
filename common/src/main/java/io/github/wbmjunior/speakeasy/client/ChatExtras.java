@@ -34,6 +34,8 @@ public final class ChatExtras {
     private int suggestionStart = -1;
     private int selected;
     private int first; // first suggestion on screen
+    /** The chat box text after Tab or an arrow filled in a suggestion, while the list stays open. */
+    private String filled;
     private String lastTyped;
     private boolean dismissed;
 
@@ -67,6 +69,9 @@ public final class ChatExtras {
     private void refresh() {
         String value = input.getValue();
         int cursor = input.getCursorPosition();
+        // While stepping through the list the box holds a finished :code:, which would close it.
+        if (filled != null && filled.equals(value) && !suggestions.isEmpty()) return;
+        filled = null;
         String typed = emojiOn() && !value.startsWith("/") ? EmojiText.typingShortcode(value, cursor) : null;
         if (typed == null) {
             suggestions = List.of();
@@ -96,6 +101,18 @@ public final class ChatExtras {
         input.setCursorPosition(suggestionStart + code.length());
         suggestions = List.of();
         lastTyped = null;
+        filled = null;
+    }
+
+    /** Puts the highlighted suggestion in the chat box, keeping the list open, like command suggestions. */
+    private void fill() {
+        String value = input.getValue();
+        int cursor = input.getCursorPosition();
+        if (suggestionStart < 0 || suggestionStart > cursor) return;
+        String code = ":" + EmojiIndex.bestCode(suggestions.get(selected), lastTyped == null ? "" : lastTyped) + ":";
+        input.setValue(value.substring(0, suggestionStart) + code + value.substring(cursor));
+        input.setCursorPosition(suggestionStart + code.length());
+        filled = input.getValue();
     }
 
     private void insert(Emoji e) {
@@ -123,8 +140,10 @@ public final class ChatExtras {
         if (showingSuggestions()) {
             switch (key) {
                 case TAB -> {
-                    // Like Minecraft's command suggestions: Tab steps through the list.
-                    select(selected + (shift ? -1 : 1));
+                    // Like Minecraft's command suggestions: the first Tab fills in the top
+                    // suggestion, and each Tab after that moves to the next one and fills it in.
+                    if (filled != null) select(selected + (shift ? -1 : 1));
+                    fill();
                     return true;
                 }
                 case ENTER, KP_ENTER -> {
@@ -133,14 +152,17 @@ public final class ChatExtras {
                 }
                 case UP -> {
                     select(selected - 1);
+                    fill();
                     return true;
                 }
                 case DOWN -> {
                     select(selected + 1);
+                    fill();
                     return true;
                 }
                 case ESCAPE -> {
                     dismissed = true;
+                    filled = null;
                     return true;
                 }
                 default -> {}
@@ -281,7 +303,8 @@ public final class ChatExtras {
     public void render(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         refresh();
         int right = input.getX() + input.getWidth();
-        buttonY = input.getY() - 1;
+        // The chat box background runs from 2 above the text to 10 below it; the buttons fill that.
+        buttonY = input.getY() - 2;
         if (emojiOn()) {
             buttonX = right + 3;
             Emoji smile = SpeakEasyClient.index().byShortcode("slightly_smiling_face").orElse(null);
