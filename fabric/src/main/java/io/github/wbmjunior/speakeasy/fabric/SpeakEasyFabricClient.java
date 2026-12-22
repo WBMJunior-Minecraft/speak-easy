@@ -13,7 +13,13 @@ public class SpeakEasyFabricClient implements ClientModInitializer {
     public void onInitializeClient() {
         SpeakNet.setClient(ClientPlayNetworking::send);
         SpeakEasyClient.init();
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(SpeakEasyClient::reset));
+        // Forget the last server on joining the next one, before any of its packets are handled.
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> SpeakEasyClient.reset());
+        // Leaving can be reported late, from the network thread, after the next server has been
+        // joined; only forget if that next server hasn't taken over, or it would lose Speak Easy.
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
+            if (client.getConnection() == null || client.getConnection() == handler) SpeakEasyClient.reset();
+        }));
         receive(Payloads.Hello.TYPE);
         receive(Payloads.Channels.TYPE);
         receive(Payloads.UploadReply.TYPE);

@@ -40,6 +40,18 @@ public final class PictureService {
 
     /** Players whose last upload is still being cleaned. One at a time each. */
     private static final Set<UUID> CLEANING = new HashSet<>();
+    /** For tests: how long cleaning waits before it starts, to stand in for a slow picture. */
+    private static volatile long cleaningDelayForTest;
+
+    /** For tests: how many players have a picture being cleaned. */
+    public static int cleaningForTest() {
+        return CLEANING.size();
+    }
+
+    /** For tests: makes every picture take this long to clean. */
+    public static void slowCleaningForTest(long millis) {
+        cleaningDelayForTest = millis;
+    }
 
     // ---- uploads ----
 
@@ -90,6 +102,7 @@ public final class PictureService {
                     CleanImage clean = null;
                     String error = null;
                     try {
+                        if (cleaningDelayForTest > 0) Thread.sleep(cleaningDelayForTest);
                         clean = ImageCleaner.clean(bytes, limits);
                     } catch (ImageCleaner.Rejected e) {
                         error = e.getMessage();

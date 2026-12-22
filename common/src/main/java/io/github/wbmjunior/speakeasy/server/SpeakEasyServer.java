@@ -5,6 +5,7 @@ import io.github.wbmjunior.speakeasy.core.Settings;
 import io.github.wbmjunior.speakeasy.core.chat.ChannelBook;
 import io.github.wbmjunior.speakeasy.core.chat.RateLimiter;
 import io.github.wbmjunior.speakeasy.core.chat.WordFilter;
+import io.github.wbmjunior.speakeasy.core.io.SaveFiles;
 import io.github.wbmjunior.speakeasy.core.media.MediaStore;
 import io.github.wbmjunior.speakeasy.core.media.Upload;
 import io.github.wbmjunior.speakeasy.net.Payloads;
@@ -285,9 +286,9 @@ public final class SpeakEasyServer {
         Path f = bookFile();
         if (!Files.isRegularFile(f)) return new ChannelBook();
         try {
-            return ChannelBook.load(Files.readAllLines(f, StandardCharsets.UTF_8));
+            return ChannelBook.load(SaveFiles.readLines(f));
         } catch (IOException e) {
-            SpeakEasy.LOG.warn("Couldn't read {}, starting with no channels", f, e);
+            SpeakEasy.LOG.warn("Couldn't read {}, starting with no channels; the old file is kept as {}", f, SaveFiles.setAside(f), e);
             return new ChannelBook();
         }
     }
@@ -295,10 +296,7 @@ public final class SpeakEasyServer {
     public void saveBook() {
         lastSave = System.currentTimeMillis();
         try {
-            Files.createDirectories(dataDir);
-            Path tmp = dataDir.resolve("channels.tsv.tmp");
-            Files.write(tmp, book.save(), StandardCharsets.UTF_8);
-            Files.move(tmp, bookFile(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            SaveFiles.writeAtomically(bookFile(), book.save());
         } catch (IOException e) {
             SpeakEasy.LOG.warn("Couldn't save channels", e);
         }
@@ -329,7 +327,7 @@ public final class SpeakEasyServer {
         Path f = pendingFile();
         if (!Files.isRegularFile(f)) return;
         try {
-            for (String line : Files.readAllLines(f, StandardCharsets.UTF_8)) {
+            for (String line : SaveFiles.readLines(f)) {
                 if (line.isBlank() || line.startsWith("#")) continue;
                 String[] parts = line.split("\t", -1);
                 if (parts.length < 2) continue;
@@ -343,7 +341,7 @@ public final class SpeakEasyServer {
                 }
             }
         } catch (IOException e) {
-            SpeakEasy.LOG.warn("Couldn't read {}", f, e);
+            SpeakEasy.LOG.warn("Couldn't read {}; the old file is kept as {}", f, SaveFiles.setAside(f), e);
         }
     }
 
@@ -354,10 +352,7 @@ public final class SpeakEasyServer {
             lines.add(e.getKey() + "\t" + e.getValue().poster() + "\t" + e.getValue().channel());
         }
         try {
-            Files.createDirectories(dataDir);
-            Path tmp = dataDir.resolve("pending.tsv.tmp");
-            Files.write(tmp, lines, StandardCharsets.UTF_8);
-            Files.move(tmp, pendingFile(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            SaveFiles.writeAtomically(pendingFile(), lines);
         } catch (IOException e) {
             SpeakEasy.LOG.warn("Couldn't save pictures waiting for approval", e);
         }
@@ -367,7 +362,7 @@ public final class SpeakEasyServer {
         Path f = dataDir.resolve("picture-muted.txt");
         if (!Files.isRegularFile(f)) return;
         try {
-            for (String line : Files.readAllLines(f, StandardCharsets.UTF_8)) {
+            for (String line : SaveFiles.readLines(f)) {
                 try {
                     if (!line.isBlank() && !line.startsWith("#")) pictureMuted.add(UUID.fromString(line.split("\\s")[0]));
                 } catch (IllegalArgumentException e) {
@@ -375,7 +370,7 @@ public final class SpeakEasyServer {
                 }
             }
         } catch (IOException e) {
-            SpeakEasy.LOG.warn("Couldn't read {}", f, e);
+            SpeakEasy.LOG.warn("Couldn't read {}; the old file is kept as {}", f, SaveFiles.setAside(f), e);
         }
     }
 
@@ -384,8 +379,7 @@ public final class SpeakEasyServer {
         lines.add("# Players who can't post pictures. Change with /speakeasy pictures mute|unmute.");
         for (UUID id : pictureMuted) lines.add(id.toString());
         try {
-            Files.createDirectories(dataDir);
-            Files.write(dataDir.resolve("picture-muted.txt"), lines, StandardCharsets.UTF_8);
+            SaveFiles.writeAtomically(dataDir.resolve("picture-muted.txt"), lines);
         } catch (IOException e) {
             SpeakEasy.LOG.warn("Couldn't save picture mutes", e);
         }

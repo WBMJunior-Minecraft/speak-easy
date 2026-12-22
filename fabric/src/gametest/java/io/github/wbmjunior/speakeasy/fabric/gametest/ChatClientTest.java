@@ -28,6 +28,7 @@ public class ChatClientTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
+        if (System.getenv("SE_TEST_ONLY_MIXED") != null) return;
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             world.getConnection().waitForChunksRender();
             world.getServer().runCommand("time set noon");

@@ -6,6 +6,7 @@ import io.github.wbmjunior.speakeasy.core.Settings;
 import io.github.wbmjunior.speakeasy.core.chat.ChannelBook;
 import io.github.wbmjunior.speakeasy.net.Payloads;
 import io.github.wbmjunior.speakeasy.net.SpeakNet;
+import io.github.wbmjunior.speakeasy.server.PictureService;
 import io.github.wbmjunior.speakeasy.server.ServerConfig;
 import io.github.wbmjunior.speakeasy.server.SpeakEasyServer;
 import java.awt.Color;
@@ -22,6 +23,7 @@ import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -34,6 +36,7 @@ public class BugHuntClientTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
+        if (System.getenv("SE_TEST_ONLY_MIXED") != null) return;
         try {
             run(context);
         } catch (Exception e) {
@@ -108,6 +111,35 @@ public class BugHuntClientTest implements FabricClientGameTest {
                 }
             }
             server.runOnServer(s -> SpeakEasyServer.override(null));
+        }
+
+        // 4. Leaving a world while a picture is still being cleaned doesn't block pictures in the
+        // next world. Cleaning is held up for 3 seconds so the world is sure to close first.
+        PictureService.slowCleaningForTest(3000);
+        try (TestSingleplayerContext world = context.worldBuilder().create()) {
+            world.getConnection().waitForChunksRender();
+            context.waitFor(c -> SpeakEasyClient.pictures(), 200);
+            Path first = picture();
+            context.runOnClient(c -> Pictures.send(first));
+            world.getServer().waitFor(s -> PictureService.cleaningForTest() > 0, 200);
+        }
+        PictureService.slowCleaningForTest(0);
+        try (TestSingleplayerContext world = context.worldBuilder().create()) {
+            world.getConnection().waitForChunksRender();
+            context.waitFor(c -> SpeakEasyClient.pictures(), 200);
+            context.waitTicks(80); // the first world's cleaning has finished by now
+            Path second = picture();
+            context.runOnClient(c -> Pictures.send(second));
+            try {
+                world.getServer().waitFor(s -> hasPng(SpeakEasyServer.get(s).media().dir()), 300);
+                ChatClientTest.LOG.info("Pictures work in the next world after leaving one mid-clean");
+            } catch (AssertionError e) {
+                soft(false, "leaving a world while a picture was being cleaned blocked pictures in the next world");
+            }
+            // 5. The last world's "left" signal can arrive late; it mustn't wipe this world's Speak Easy.
+            context.waitTicks(400);
+            soft(context.computeOnClient(c -> SpeakEasyClient.serverHasMod() && SpeakEasyClient.pictures()),
+                    "a late signal from leaving the last world turned Speak Easy off in this one");
         }
 
         if (!FAILED.isEmpty()) throw new AssertionError("Bug hunt checks failed: " + FAILED);

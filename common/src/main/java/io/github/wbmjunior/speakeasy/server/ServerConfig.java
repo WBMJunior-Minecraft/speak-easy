@@ -3,6 +3,7 @@ package io.github.wbmjunior.speakeasy.server;
 import io.github.wbmjunior.speakeasy.SpeakEasy;
 import io.github.wbmjunior.speakeasy.core.Settings;
 import io.github.wbmjunior.speakeasy.core.chat.WordFilter;
+import io.github.wbmjunior.speakeasy.core.io.SaveFiles;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
@@ -27,7 +28,9 @@ public final class ServerConfig {
         Path file = configDir.resolve(FILE);
         Properties props = new Properties();
         if (Files.isRegularFile(file)) {
-            try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            // Forgiving about bytes that aren't UTF-8, so one accented letter saved by a Windows
+            // editor doesn't throw away every setting (and fall back to the friends preset).
+            try (Reader reader = new java.io.StringReader(SaveFiles.readText(file))) {
                 props.load(reader);
             } catch (IOException e) {
                 SpeakEasy.LOG.warn("Couldn't read {}, using the defaults", file, e);
@@ -42,7 +45,7 @@ public final class ServerConfig {
         if (!Files.isRegularFile(words)) write(words, DEFAULT_WORDS);
         WordFilter filter = WordFilter.of(List.of());
         try {
-            filter = WordFilter.of(Files.readAllLines(words, StandardCharsets.UTF_8));
+            filter = WordFilter.of(SaveFiles.readLines(words));
         } catch (IOException e) {
             SpeakEasy.LOG.warn("Couldn't read {}, so no words are blocked", words, e);
         }
