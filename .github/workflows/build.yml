@@ -32,6 +32,10 @@ jobs:
           if unzip -p fabric/build/libs/speakeasy-fabric-26.4-*[0-9].jar fabric.mod.json | grep -q '\${'; then
             echo "::error::Unfilled placeholder in fabric.mod.json"; exit 1
           fi
+          # NeoForge shows a square mod icon from iconFile; the old logoFile is a banner and is deprecated.
+          if ! unzip -p neoforge/build/libs/speakeasy-neoforge-26.4-*[0-9].jar META-INF/neoforge.mods.toml | grep -q '^iconFile='; then
+            echo "::error::neoforge.mods.toml has no iconFile, so NeoForge's mod list shows no icon"; exit 1
+          fi
           if unzip -p neoforge/build/libs/speakeasy-neoforge-26.4-*[0-9].jar META-INF/neoforge.mods.toml | grep -q '\${'; then
             echo "::error::Unfilled placeholder in neoforge.mods.toml"; exit 1
           fi

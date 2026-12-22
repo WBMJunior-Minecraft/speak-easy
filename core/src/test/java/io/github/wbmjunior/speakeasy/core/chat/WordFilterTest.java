@@ -33,6 +33,20 @@ class WordFilterTest {
     }
 
     @Test
+    void unicodeDodgesAreCaught() {
+        // Invisible characters inside a word.
+        assertTrue(f.check("d\u200Barn").isPresent(), "zero-width space");
+        assertTrue(f.check("da\u00ADrn").isPresent(), "soft hyphen");
+        assertTrue(f.check("d\u200Darn").isPresent(), "zero-width joiner");
+        // Accents and fullwidth letters.
+        assertTrue(f.check("d\u00E0rn").isPresent(), "accented a");
+        assertTrue(f.check("da\u0301rn").isPresent(), "combining accent");
+        assertTrue(f.check("\uFF44\uFF41\uFF52\uFF4E").isPresent(), "fullwidth letters");
+        // Real words with accents still pass.
+        assertTrue(f.check("caf\u00E9 na\u00EFve").isEmpty());
+    }
+
+    @Test
     void emptyListPassesEverything() {
         assertTrue(WordFilter.of(List.of()).check("darn").isEmpty());
     }

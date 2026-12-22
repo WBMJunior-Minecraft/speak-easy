@@ -62,6 +62,7 @@
   "speakeasy.picture.busy": "Your last picture is still being sent.",
   "speakeasy.picture.too_big": "That file is too big. The most this server takes is %s.",
   "speakeasy.picture.broken": "The picture didn't arrive whole. Try again.",
+  "speakeasy.picture.stalled": "Your picture stopped arriving partway, so it wasn't sent. Try sending it again.",
   "speakeasy.picture.too_fast": "You're sending pictures quickly. Wait a moment and try again.",
   "speakeasy.picture.save_failed": "The server couldn't save that picture.",
   "speakeasy.picture.waiting": "Your picture will show once staff approve it.",

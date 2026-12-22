@@ -1,5 +1,6 @@
 package io.github.wbmjunior.speakeasy.core.chat;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -92,11 +93,29 @@ public final class WordFilter {
         return Optional.empty();
     }
 
+    /**
+     * Undoes Unicode dodges: fullwidth and other compatibility letters become plain ones, accents
+     * come off, and invisible characters (zero-width spaces, soft hyphens and the like) are dropped,
+     * so "d\u200Barn" or "\uFF44\uFF41\uFF52\uFF4E" read as "darn".
+     */
+    static String fold(String text) {
+        String n = Normalizer.normalize(text, Normalizer.Form.NFKD);
+        StringBuilder out = new StringBuilder(n.length());
+        for (int i = 0; i < n.length(); i++) {
+            char c = n.charAt(i);
+            int type = Character.getType(c);
+            if (type == Character.NON_SPACING_MARK || type == Character.ENCLOSING_MARK
+                    || type == Character.COMBINING_SPACING_MARK || type == Character.FORMAT) continue;
+            out.append(c);
+        }
+        return out.toString();
+    }
+
     /** Splits a message into words. */
     static List<Word> words(String message) {
         List<Word> out = new ArrayList<>();
         StringBuilder w = new StringBuilder();
-        String lower = message.toLowerCase(Locale.ROOT);
+        String lower = fold(message).toLowerCase(Locale.ROOT);
         for (int i = 0; i < lower.length(); i++) {
             char c = unleet(lower.charAt(i));
             if (Character.isLetter(c)) {
@@ -123,7 +142,7 @@ public final class WordFilter {
 
     private static String letters(String word) {
         StringBuilder w = new StringBuilder();
-        for (char c : word.toLowerCase(Locale.ROOT).toCharArray()) {
+        for (char c : fold(word).toLowerCase(Locale.ROOT).toCharArray()) {
             char u = unleet(c);
             if (Character.isLetter(u)) w.append(u);
         }

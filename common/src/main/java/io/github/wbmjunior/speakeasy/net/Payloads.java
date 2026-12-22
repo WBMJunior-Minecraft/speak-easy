@@ -35,11 +35,14 @@ public final class Payloads {
         @Override public Type<Hello> type() { return TYPE; }
     }
 
+    /** Most channels one {@link Channels} packet lists. */
+    public static final int CHANNEL_TABS = 256;
+
     /** Server to client: the channels this player is in and which one their chat goes to ("" for everyone). */
     public record Channels(List<String> names, String focus) implements CustomPacketPayload {
         public static final Type<Channels> TYPE = new Type<>(SpeakEasy.id("channels"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Channels> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.stringUtf8(16).apply(ByteBufCodecs.list(256)), Channels::names,
+                ByteBufCodecs.stringUtf8(16).apply(ByteBufCodecs.list(CHANNEL_TABS)), Channels::names,
                 ByteBufCodecs.stringUtf8(16), Channels::focus,
                 Channels::new);
 

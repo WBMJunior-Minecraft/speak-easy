@@ -68,7 +68,7 @@ public final class PictureService {
         SpeakEasyServer s = SpeakEasyServer.get(server);
         Upload u = s.uploads.get(player.getUUID());
         if (u == null || u.id() != chunk.id()) return;
-        switch (u.add(chunk.index(), chunk.data())) {
+        switch (u.add(chunk.index(), chunk.data(), System.currentTimeMillis())) {
             case MORE -> {}
             case BROKEN -> {
                 s.uploads.remove(player.getUUID());
@@ -109,6 +109,11 @@ public final class PictureService {
                 });
             }
         }
+    }
+
+    /** Tells a player their upload stopped arriving and was given up on. */
+    static void stalled(ServerPlayer player, int id) {
+        reply(player, id, false, Msg.t("speakeasy.picture.stalled"));
     }
 
     private static void reply(ServerPlayer player, int id, boolean ok, Component message) {

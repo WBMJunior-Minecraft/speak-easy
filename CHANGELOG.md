@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.1
+
+Fixes, for Minecraft 26.4 on Fabric and NeoForge.
+
+- The word filter and chat rate limit now also cover `/msg`, `/tell`, `/me` and `/teammsg`, not only plain chat.
+- The word filter catches words hidden with invisible characters, accents or fullwidth letters.
+- Being in more than 256 channels no longer disconnects you.
+- Photos from phones show the right way up instead of sideways.
+- A picture that was still loading when the server's download limit was reached now loads a moment later instead of saying "loading" for good.
+- A slow picture upload that keeps sending is no longer cut off after a minute, and an upload that stops arriving now says so.
+- Announcing a picture upload no longer sets aside memory for the whole file before any of it arrives.
+
 ## 1.0.0
 
 First release, for Minecraft 26.4 on Fabric and NeoForge.

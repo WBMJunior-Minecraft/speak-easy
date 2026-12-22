@@ -151,8 +151,15 @@ public final class SpeakEasyServer {
     public void sendChannels(ServerPlayer player) {
         if (!SpeakNet.hasMod(player)) return;
         List<String> names = new ArrayList<>();
-        for (ChannelBook.Channel c : book.channelsOf(player.getUUID())) names.add(c.name());
         String focus = book.focusOf(player.getUUID()).map(ChannelBook.Channel::name).orElse("");
+        // One packet lists at most CHANNEL_TABS channels; a longer list can't be sent and would
+        // disconnect the player. The one they talk in always makes the list.
+        if (!focus.isEmpty()) names.add(focus);
+        for (ChannelBook.Channel c : book.channelsOf(player.getUUID())) {
+            if (names.size() >= Payloads.CHANNEL_TABS) break;
+            if (!c.name().equals(focus)) names.add(c.name());
+        }
+        names.sort(null);
         SpeakNet.send(player, new Payloads.Channels(names, focus));
     }
 
@@ -241,8 +248,14 @@ public final class SpeakEasyServer {
         long now = System.currentTimeMillis();
         if (s.book.dirty() && now - s.lastSave > 30_000) s.saveBook();
         if (now - s.lastPurge > 60 * 60_000L) s.purge(now);
-        // Drop uploads that stalled for more than a minute.
-        s.uploads.values().removeIf(u -> now - u.started() > 60_000);
+        // Drop uploads that sent nothing for a minute, and say so; one that is slow but still
+        // sending carries on.
+        s.uploads.entrySet().removeIf(e -> {
+            if (!e.getValue().stalled(now, 60_000)) return false;
+            ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
+            if (p != null) PictureService.stalled(p, e.getValue().id());
+            return true;
+        });
     }
 
     public static void onStop(MinecraftServer server) {
