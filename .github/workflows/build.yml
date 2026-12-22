@@ -44,8 +44,9 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -yq xvfb x11-utils libegl1 libegl-mesa0 libgl1-mesa-dri
           bash scripts/run-client-xvfb.sh > client-test.log 2>&1 || true
-          if grep -q "Speak Easy client test passed" client-test.log; then
-            echo "Client test passed"
+          if grep -q "Speak Easy client test passed" client-test.log && grep -q "Speak Easy bug hunt tests passed" client-test.log; then
+            grep -E "Word filter blocked|Picture loaded again|tests? passed" client-test.log
+            echo "Client tests passed"
           else
             tail -n 150 client-test.log
             echo "::error::The Fabric client test failed"
