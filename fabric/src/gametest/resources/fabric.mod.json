@@ -6,7 +6,9 @@
   "environment": "*",
   "entrypoints": {
     "fabric-client-gametest": [
-      "io.github.wbmjunior.speakeasy.fabric.gametest.ChatClientTest"
+      "io.github.wbmjunior.speakeasy.fabric.gametest.ChatClientTest",
+      "io.github.wbmjunior.speakeasy.fabric.gametest.BugHuntClientTest",
+      "io.github.wbmjunior.speakeasy.fabric.gametest.MixedServersClientTest"
     ]
   },
   "depends": {

@@ -2,7 +2,6 @@ package io.github.wbmjunior.speakeasy.core.media;
 
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -77,7 +76,7 @@ public final class MediaStore {
         Path meta = dir.resolve(id + ".properties");
         if (!Files.isRegularFile(meta) || !Files.isRegularFile(dir.resolve(id + ".png"))) return Optional.empty();
         Properties p = new Properties();
-        try (Reader r = Files.newBufferedReader(meta)) {
+        try (Reader r = new java.io.StringReader(io.github.wbmjunior.speakeasy.core.io.SaveFiles.readText(meta))) {
             p.load(r);
             List<Integer> delays = new ArrayList<>();
             for (String d : p.getProperty("delays", "0").split(",")) delays.add(Integer.parseInt(d.trim()));
@@ -146,9 +145,9 @@ public final class MediaStore {
         p.setProperty("delays", d.toString());
         p.setProperty("approved", Boolean.toString(e.approved()));
         p.setProperty("bytes", Integer.toString(e.bytes()));
-        Files.createDirectories(dir);
-        try (Writer w = Files.newBufferedWriter(dir.resolve(e.id() + ".properties"))) {
-            p.store(w, "Speak Easy picture details");
-        }
+        // Written whole or not at all, so a crash mid-write can't leave a picture without its details.
+        java.io.StringWriter w = new java.io.StringWriter();
+        p.store(w, "Speak Easy picture details");
+        io.github.wbmjunior.speakeasy.core.io.SaveFiles.writeAtomically(dir.resolve(e.id() + ".properties"), w.toString());
     }
 }

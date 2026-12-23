@@ -13,14 +13,16 @@ public final class Upload {
     private final int id;
     private final int expected;
     private final long started;
-    private final ByteArrayOutputStream data;
+    /** Grows as pieces arrive; announcing a size reserves nothing, so a size alone costs no memory. */
+    private final ByteArrayOutputStream data = new ByteArrayOutputStream();
+    private long lastActivity;
     private int nextChunk;
 
     private Upload(int id, int expected, long started) {
         this.id = id;
         this.expected = expected;
         this.started = started;
-        this.data = new ByteArrayOutputStream(expected);
+        this.lastActivity = started;
     }
 
     /** Starts an upload, or returns null when the size is zero or over {@code maxBytes}. */
@@ -36,12 +38,18 @@ public final class Upload {
     public enum Step { MORE, DONE, BROKEN }
 
     /** Adds the next piece. A piece out of order, too big, or past the end breaks the upload. */
-    public Step add(int index, byte[] piece) {
+    public Step add(int index, byte[] piece, long now) {
         if (index != nextChunk || piece.length == 0 || piece.length > CHUNK) return Step.BROKEN;
         if (data.size() + piece.length > expected) return Step.BROKEN;
         data.writeBytes(piece);
         nextChunk++;
+        lastActivity = now;
         return data.size() == expected ? Step.DONE : Step.MORE;
+    }
+
+    /** True when no piece has come for {@code idleMillis}; a slow upload that keeps sending isn't stalled. */
+    public boolean stalled(long now, long idleMillis) {
+        return now - lastActivity > idleMillis;
     }
 
     public byte[] bytes() {

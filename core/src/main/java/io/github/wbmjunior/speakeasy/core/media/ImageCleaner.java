@@ -68,7 +68,7 @@ public final class ImageCleaner {
             ImageReader reader = readers.next();
             try {
                 reader.setInput(in, false, kind != Kind.GIF);
-                return kind == Kind.GIF ? gif(reader, limits) : still(reader, limits);
+                return kind == Kind.GIF ? gif(reader, limits) : still(reader, limits, kind == Kind.JPEG ? exifOrientation(input) : 1);
             } finally {
                 reader.dispose();
             }
@@ -85,12 +85,90 @@ public final class ImageCleaner {
         }
     }
 
-    private static CleanImage still(ImageReader reader, Limits limits) throws IOException, Rejected {
+    private static CleanImage still(ImageReader reader, Limits limits, int orientation) throws IOException, Rejected {
         checkSize(reader.getWidth(0), reader.getHeight(0));
         BufferedImage img = reader.read(0);
         int[] size = fit(img.getWidth(), img.getHeight(), limits.maxSide());
-        BufferedImage out = scale(img, size[0], size[1]);
-        return new CleanImage(png(List.of(out), size[0], size[1]), size[0], size[1], List.of(0));
+        BufferedImage out = orient(scale(img, size[0], size[1]), orientation);
+        return new CleanImage(png(List.of(out), out.getWidth(), out.getHeight()), out.getWidth(), out.getHeight(), List.of(0));
+    }
+
+    /**
+     * The EXIF orientation of a JPEG (1 to 8), or 1 when it has none. Phones save photos as the
+     * sensor read them and note here how to turn them; cleaning drops that note, so the turn has
+     * to be made in the pixels or the photo shows sideways.
+     */
+    static int exifOrientation(byte[] jpeg) {
+        try {
+            int i = 2;
+            while (i + 4 <= jpeg.length && (jpeg[i] & 0xFF) == 0xFF) {
+                int marker = jpeg[i + 1] & 0xFF;
+                if (marker == 0xD9 || marker == 0xDA) break; // end of image, or the pixels start
+                int len = ((jpeg[i + 2] & 0xFF) << 8) | (jpeg[i + 3] & 0xFF);
+                if (len < 2) break;
+                int data = i + 4, end = i + 2 + len;
+                if (end > jpeg.length) break;
+                if (marker == 0xE1 && end - data >= 14 && jpeg[data] == 'E' && jpeg[data + 1] == 'x'
+                        && jpeg[data + 2] == 'i' && jpeg[data + 3] == 'f' && jpeg[data + 4] == 0 && jpeg[data + 5] == 0) {
+                    return tiffOrientation(jpeg, data + 6, end);
+                }
+                i = end;
+            }
+        } catch (RuntimeException e) {
+            // A broken EXIF block just means no turn.
+        }
+        return 1;
+    }
+
+    private static int tiffOrientation(byte[] b, int tiff, int end) {
+        boolean intel = b[tiff] == 'I' && b[tiff + 1] == 'I';
+        if (!intel && !(b[tiff] == 'M' && b[tiff + 1] == 'M')) return 1;
+        long ifd = tiff + u32(b, tiff + 4, intel);
+        if (ifd + 2 > end) return 1;
+        int count = u16(b, (int) ifd, intel);
+        for (int e = 0; e < count; e++) {
+            int at = (int) ifd + 2 + e * 12;
+            if (at + 12 > end) return 1;
+            if (u16(b, at, intel) == 0x0112 && u16(b, at + 2, intel) == 3) {
+                int value = u16(b, at + 8, intel);
+                return value >= 1 && value <= 8 ? value : 1;
+            }
+        }
+        return 1;
+    }
+
+    private static int u16(byte[] b, int at, boolean intel) {
+        int x = b[at] & 0xFF, y = b[at + 1] & 0xFF;
+        return intel ? x | (y << 8) : (x << 8) | y;
+    }
+
+    private static long u32(byte[] b, int at, boolean intel) {
+        long hi = u16(b, intel ? at + 2 : at, intel), lo = u16(b, intel ? at : at + 2, intel);
+        return (hi << 16) | lo;
+    }
+
+    /** Turns or flips a picture the way an EXIF orientation says. */
+    static BufferedImage orient(BufferedImage src, int orientation) {
+        if (orientation <= 1 || orientation > 8) return src;
+        int w = src.getWidth(), h = src.getHeight();
+        boolean swap = orientation >= 5;
+        BufferedImage out = new BufferedImage(swap ? h : w, swap ? w : h, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < out.getHeight(); y++) {
+            for (int x = 0; x < out.getWidth(); x++) {
+                int sx, sy;
+                switch (orientation) {
+                    case 2 -> { sx = w - 1 - x; sy = y; }
+                    case 3 -> { sx = w - 1 - x; sy = h - 1 - y; }
+                    case 4 -> { sx = x; sy = h - 1 - y; }
+                    case 5 -> { sx = y; sy = x; }
+                    case 6 -> { sx = y; sy = h - 1 - x; }
+                    case 7 -> { sx = w - 1 - y; sy = h - 1 - x; }
+                    default -> { sx = w - 1 - y; sy = x; } // 8
+                }
+                out.setRGB(x, y, src.getRGB(sx, sy));
+            }
+        }
+        return out;
     }
 
     private static CleanImage gif(ImageReader reader, Limits limits) throws IOException, Rejected {

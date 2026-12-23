@@ -6,7 +6,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.MessageArgument;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.ClickEvent;
@@ -46,6 +49,22 @@ public final class ChatRouter {
         }
         sendToChannel(s, player, focus.get(), message);
         return true;
+    }
+
+    /**
+     * For chat sent through a command (/msg, /me, /teammsg, /ch say...): whether the rate limit or
+     * word filter stops it. Only players are checked; the console and command blocks aren't.
+     */
+    public static boolean stopsCommandMessage(CommandContext<CommandSourceStack> context, String argument) {
+        ServerPlayer player = context.getSource().getPlayer();
+        if (player == null) return false;
+        String text;
+        try {
+            text = context.getArgument(argument, MessageArgument.Message.class).text();
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+        return !check(SpeakEasyServer.get(player.level().getServer()), player, text);
     }
 
     /** Applies the rate limit and word filter, telling the player why when a message is stopped. */

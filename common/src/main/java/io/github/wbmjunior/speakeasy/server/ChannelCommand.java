@@ -239,9 +239,8 @@ public final class ChannelCommand {
         Optional<ChannelBook.Channel> ch = s.book().get(name);
         if (ch.isEmpty()) return fail(c.getSource(), ChannelBook.Result.NO_SUCH_CHANNEL, name);
         if (!ch.get().has(p.getUUID())) return fail(c.getSource(), ChannelBook.Result.NOT_IN, name);
-        MessageArgument.resolveChatMessage(c, "message", message -> {
-            if (ChatRouter.check(s, p, message.signedContent())) ChatRouter.sendToChannel(s, p, ch.get(), message);
-        });
+        // The rate limit and word filter are applied as the message is resolved (MessageArgumentMixin).
+        MessageArgument.resolveChatMessage(c, "message", message -> ChatRouter.sendToChannel(s, p, ch.get(), message));
         return 1;
     }
 

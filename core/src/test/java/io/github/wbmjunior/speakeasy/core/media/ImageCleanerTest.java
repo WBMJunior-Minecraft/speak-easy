@@ -49,6 +49,66 @@ class ImageCleanerTest {
         assertEquals(ImageCleaner.Kind.PNG, ImageCleaner.sniff(clean.png()));
     }
 
+    /** A JPEG as a phone saves it: pixels as the sensor read them, plus an EXIF note on how to turn them. */
+    static byte[] jpegWithOrientation(BufferedImage img, int orientation, boolean intel) throws IOException {
+        byte[] plain = encode(img, "jpeg");
+        java.nio.ByteBuffer tiff = java.nio.ByteBuffer.allocate(26)
+                .order(intel ? java.nio.ByteOrder.LITTLE_ENDIAN : java.nio.ByteOrder.BIG_ENDIAN);
+        tiff.put(intel ? (byte) 'I' : (byte) 'M').put(intel ? (byte) 'I' : (byte) 'M').putShort((short) 42).putInt(8);
+        tiff.putShort((short) 1); // one entry
+        tiff.putShort((short) 0x0112).putShort((short) 3).putInt(1).putShort((short) orientation).putShort((short) 0);
+        tiff.putInt(0);
+        byte[] exif = new byte[2 + 2 + 6 + 26];
+        exif[0] = (byte) 0xFF;
+        exif[1] = (byte) 0xE1;
+        int len = exif.length - 2;
+        exif[2] = (byte) (len >> 8);
+        exif[3] = (byte) len;
+        System.arraycopy("Exif\0\0".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1), 0, exif, 4, 6);
+        System.arraycopy(tiff.array(), 0, exif, 10, 26);
+        byte[] out = new byte[plain.length + exif.length];
+        System.arraycopy(plain, 0, out, 0, 2); // SOI
+        System.arraycopy(exif, 0, out, 2, exif.length);
+        System.arraycopy(plain, 2, out, 2 + exif.length, plain.length - 2);
+        return out;
+    }
+
+    /** Left half red, right half blue. */
+    static BufferedImage leftRedRightBlue(int w, int h) {
+        BufferedImage img = solid(w, h, Color.BLUE, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = img.createGraphics();
+        g.setColor(Color.RED);
+        g.fillRect(0, 0, w / 2, h);
+        g.dispose();
+        return img;
+    }
+
+    static boolean reddish(int argb) {
+        return ((argb >> 16) & 0xFF) > 180 && (argb & 0xFF) < 80;
+    }
+
+    @Test
+    void phonePhotosAreTurnedTheWayTheyWereTaken() throws Exception {
+        for (boolean intel : new boolean[] {false, true}) {
+            // Orientation 6: the camera was turned, so the picture must be turned a quarter clockwise.
+            CleanImage clean = ImageCleaner.clean(jpegWithOrientation(leftRedRightBlue(80, 40), 6, intel), ImageCleaner.Limits.DEFAULT);
+            assertEquals(40, clean.width(), "turned pictures swap width and height");
+            assertEquals(80, clean.height());
+            BufferedImage back = ImageIO.read(new ByteArrayInputStream(clean.png()));
+            assertTrue(reddish(back.getRGB(20, 10)), "the left side ends up on top");
+            assertFalse(reddish(back.getRGB(20, 70)));
+        }
+        // Orientation 3: upside down.
+        CleanImage flipped = ImageCleaner.clean(jpegWithOrientation(leftRedRightBlue(80, 40), 3, false), ImageCleaner.Limits.DEFAULT);
+        assertEquals(80, flipped.width());
+        BufferedImage back = ImageIO.read(new ByteArrayInputStream(flipped.png()));
+        assertTrue(reddish(back.getRGB(70, 20)), "turned half round, red is on the right");
+        // Orientation 1 and no EXIF at all leave it alone.
+        CleanImage plain = ImageCleaner.clean(jpegWithOrientation(leftRedRightBlue(80, 40), 1, false), ImageCleaner.Limits.DEFAULT);
+        assertEquals(80, plain.width());
+        assertTrue(reddish(ImageIO.read(new ByteArrayInputStream(plain.png())).getRGB(10, 20)));
+    }
+
     @Test
     void smallPicturesKeepTheirSize() throws Exception {
         CleanImage clean = ImageCleaner.clean(encode(solid(40, 30, Color.BLUE, BufferedImage.TYPE_INT_ARGB), "png"), ImageCleaner.Limits.DEFAULT);
@@ -147,13 +207,13 @@ class ImageCleanerTest {
         Upload u = Upload.begin(1, 10, 100, 0);
         assertNotNull(u);
         assertNull(Upload.begin(2, 1000, 100, 0));
-        assertEquals(Upload.Step.BROKEN, u.add(1, new byte[3]));
+        assertEquals(Upload.Step.BROKEN, u.add(1, new byte[3], 0));
         Upload v = Upload.begin(1, 10, 100, 0);
-        assertEquals(Upload.Step.MORE, v.add(0, new byte[6]));
-        assertEquals(Upload.Step.BROKEN, v.add(1, new byte[6]), "past the announced size");
+        assertEquals(Upload.Step.MORE, v.add(0, new byte[6], 0));
+        assertEquals(Upload.Step.BROKEN, v.add(1, new byte[6], 0), "past the announced size");
         Upload w = Upload.begin(1, 10, 100, 0);
-        w.add(0, new byte[6]);
-        assertEquals(Upload.Step.DONE, w.add(1, new byte[4]));
+        w.add(0, new byte[6], 0);
+        assertEquals(Upload.Step.DONE, w.add(1, new byte[4], 0));
         assertEquals(10, w.bytes().length);
         assertEquals(2, Upload.chunks(Upload.CHUNK + 1));
     }

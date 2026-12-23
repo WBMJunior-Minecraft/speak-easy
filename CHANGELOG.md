@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.1
+
+Fixes, for Minecraft 26.4 on Fabric and NeoForge.
+
+- The word filter and chat rate limit now also cover `/msg`, `/tell`, `/me` and `/teammsg`, not only plain chat.
+- The word filter catches words hidden with invisible characters, accents or fullwidth letters.
+- Being in more than 256 channels no longer disconnects you.
+- Photos from phones show the right way up instead of sideways.
+- A picture that was still loading when the server's download limit was reached now loads a moment later instead of saying "loading" for good.
+- A slow picture upload that keeps sending is no longer cut off after a minute, and an upload that stops arriving now says so.
+- Announcing a picture upload no longer sets aside memory for the whole file before any of it arrives.
+- After playing in a Speak Easy world, joining a server without Speak Easy no longer shows the picture button and channel tabs that don't work there.
+- Leaving one server and joining another quickly no longer turns Speak Easy off on the new one.
+- One unreadable character in a channel, mute or settings file no longer loses all channels, resets the server's settings to the defaults, or empties the file at the next save. Unreadable files are now copied aside first, and these files are saved in a way that a crash can't leave half-written.
+
 ## 1.0.0
 
 First release, for Minecraft 26.4 on Fabric and NeoForge.

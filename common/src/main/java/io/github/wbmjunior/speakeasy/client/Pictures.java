@@ -42,6 +42,12 @@ public final class Pictures {
     /** Largest a picture is drawn in the chat box, in chat pixels. */
     static final int CHAT_MAX_W = 160, CHAT_MAX_H = 90;
     private static final int KEEP_TEXTURES = 48;
+    /**
+     * How long a download can go without a piece before it is asked for again. The server doesn't
+     * answer requests over its download rate limit, so without this a picture asked for then would
+     * show "loading" for good.
+     */
+    static final long RETRY_MILLIS = 10_000;
 
     /** One picture posted in chat. */
     public static final class Post {
@@ -74,6 +80,8 @@ public final class Pictures {
         Identifier texture;
         TextureResources resources;
         int frames = 1, loopMs;
+        /** When the request went out or the last piece came in, to ask again if the server went quiet. */
+        long lastProgress;
 
         Pic(String id) { this.id = id; }
     }
@@ -167,6 +175,7 @@ public final class Pictures {
             pic.buf = new ByteArrayOutputStream();
         }
         if (pic.buf == null) return;
+        pic.lastProgress = Util.getMillis();
         pic.buf.writeBytes(c.data());
         if (pic.buf.size() > 16 * 1024 * 1024) {
             pic.state = State.GONE;
@@ -238,6 +247,17 @@ public final class Pictures {
         hovered = null;
     }
 
+    /** For tests: asks for a picture as drawing it would, and says whether it is showing. */
+    public static boolean showForTest(String id) {
+        return pic(id).state == State.READY;
+    }
+
+    /** For tests: forgets a downloaded picture, as the texture limit does. */
+    public static void forgetForTest(String id) {
+        Pic p = CACHE.remove(id);
+        if (p != null) free(p);
+    }
+
     /** How many pictures are downloaded and showing (for tests). */
     public static int readyCount() {
         int n = 0;
@@ -247,8 +267,11 @@ public final class Pictures {
 
     static Pic pic(String id) {
         Pic pic = CACHE.computeIfAbsent(id, Pic::new);
-        if (pic.state == State.NONE) {
+        long now = Util.getMillis();
+        if (pic.state == State.NONE || (pic.state == State.LOADING && now - pic.lastProgress > RETRY_MILLIS)) {
             pic.state = State.LOADING;
+            pic.buf = null;
+            pic.lastProgress = now;
             SpeakNet.sendToServer(new Payloads.PictureRequest(id));
         }
         return pic;
