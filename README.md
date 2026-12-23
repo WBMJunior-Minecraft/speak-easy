@@ -1,6 +1,14 @@
 # Speak Easy
 
-A bigger, friendlier chat for Minecraft 26.1 to 26.4, on Fabric and NeoForge.
+A bigger, friendlier Minecraft chat, with emoji, @mentions, channels and pictures, and safety tools that help staff look after everyone.
+
+## At a glance
+
+- **Minecraft:** 26.1 to 26.4.1
+- **Loaders:** Fabric (with Fabric API) and NeoForge
+- **Install on:** the server, players' games, or both. Each is useful alone, and together you get everything
+
+## What it does
 
 - **Emoji:** type `:heart:` or `:tada:` and it shows as a Twemoji picture. Start typing `:hea` for suggestions: like commands, Tab fills in the top one and each Tab (or arrow key) after that fills in the next, the mouse wheel scrolls, and Enter or a click finishes it. Or open the picker with the smiley button at the end of the chat box. All 1,868 standard emoji are there.
 - **@mentions:** type `@` to pick from the players online, shown with their faces. Online players' names are colored in chat, and a message that mentions you gets a gold bar beside it and plays a bell.
@@ -8,24 +16,10 @@ A bigger, friendlier chat for Minecraft 26.1 to 26.4, on Fabric and NeoForge.
 - **Pictures and GIFs:** send a PNG, JPEG or GIF with the picture button or by dropping the file on the game window. It shows right in chat; click it to see it bigger. The server cleans every picture (re-encodes it, strips hidden data, shrinks it) before anyone sees it.
 - **Safety tools for staff:** a word filter, a chat rate limit, `/report`, picture approval, muting a player's pictures, and deleting a picture from everyone's chat.
 
-Players without Speak Easy can still join a server that has it. They see channel messages as normal chat and see "[sent a picture]" for pictures.
-
-## For server owners
-
-Settings live in `config/speakeasy.properties`, made the first time the server starts. Pick a preset and change anything under it, then run `/speakeasy reload`.
-
-| Preset | Meant for | Pictures | Channels | Word filter |
-|---|---|---|---|---|
-| `camp` | Young players | Off | Only staff make them, no private ones | On, with a chat rate limit |
-| `friends` (default) | People who know each other | On | Private allowed | Off |
-| `open` | Public servers | Staff approve each one | Private allowed | On, with limits |
-
-The word list is `config/speakeasy-words.txt`. Channels, pictures, pictures waiting for approval and the moderation log are kept in the world folder under `speakeasy/`.
-
-### Commands
+## How to use it
 
 | Command | Who | What it does |
-|---|---|---|
+| --- | --- | --- |
 | `/ch` | Everyone | Shows your channels and where your chat goes |
 | `/ch create <name> [invite]` | Everyone | Makes a channel; add `invite` for an invite-only one |
 | `/ch join`, `/ch leave`, `/ch list` | Everyone | Join, leave or browse channels |
@@ -40,6 +34,23 @@ The word list is `config/speakeasy-words.txt`. Channels, pictures, pictures wait
 
 Staff are players at `staff.permission_level` (2 by default, which is ops).
 
+## Settings
+
+Settings live in `config/speakeasy.properties`, made the first time the server starts. Pick a preset and change anything under it, then run `/speakeasy reload`.
+
+| Preset | Meant for | Pictures | Channels | Word filter |
+| --- | --- | --- | --- | --- |
+| `camp` | Young players | Off | Only staff make them, no private ones | On, with a chat rate limit |
+| `friends` (default) | People who know each other | On | Private allowed | Off |
+| `open` | Public servers | Staff approve each one | Private allowed | On, with limits |
+
+The word list is `config/speakeasy-words.txt`. Channels, pictures, pictures waiting for approval and the moderation log are kept in the world folder under `speakeasy/`.
+
+## Good to know
+
+- Players without Speak Easy can still join a server that has it. They see channel messages as normal chat and see "[sent a picture]" for pictures.
+- On the server, Speak Easy adds channels, pictures and the staff tools. On a player's game, it adds emoji, suggestions, @mentions and pictures in chat. Emoji and @mentions also work on servers without the mod.
+
 ## Building
 
 ```
@@ -48,9 +59,13 @@ Staff are players at `staff.permission_level` (2 by default, which is ops).
 
 Pick the Minecraft version with `-Pmc`: `26.1.2`, `26.2`, `26.3` or `26.4` (the default). Each version's dependencies are in `versions/`, and the few game calls that differ between versions live in `src/compat`. The 26.1.2 jar also runs on 26.1 and 26.1.1, and the 26.4 jar on 26.4.1.
 
-Jars land in `fabric/build/libs` and `neoforge/build/libs`. `scripts/run-client-xvfb.sh -Pmc=<version>` runs the Fabric client tests in a virtual screen and saves screenshots of the chat box. `scripts/run-mixed-servers.sh <version>` also tries a plain Minecraft server and a plain Minecraft player. Releasing is in `RELEASING.md`.
+Jars land in `fabric/build/libs` and `neoforge/build/libs`. `scripts/run-client-xvfb.sh -Pmc=<version>` runs the Fabric client tests in a virtual screen and saves screenshots of the chat box. `scripts/run-mixed-servers.sh <version>` also tries a plain Minecraft server and a plain Minecraft player.
+
+What changed in each version is in [CHANGELOG.md](CHANGELOG.md), and releasing is described in [RELEASING.md](RELEASING.md).
 
 ## Credits
+
+Made by WBMJunior, with Claude as co-author.
 
 - Emoji graphics are [Twemoji](https://github.com/jdecked/twemoji), copyright Twitter, Inc and other contributors, licensed under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/). The SVG drawings were turned into 32x32 PNG pictures.
 - The mod icon is the Twemoji grin and framed picture, cut from an in-game screenshot by `scripts/make_icon.py`.
@@ -59,8 +74,12 @@ Jars land in `fabric/build/libs` and `neoforge/build/libs`. `scripts/run-client-
 
 Everything else is our own code, with no other mods or libraries needed.
 
-## Authors and license
+## License
 
-Made by WBMJunior and Claude. Licensed under the GNU Lesser General Public License v3.0 (see `LICENSE.md`).
+Copyright (C) 2026 Wesley Myers
+
+Speak Easy is licensed under the GNU Lesser General Public License, version 3 only (LGPL-3.0-only). You're welcome to use it in any modpack or server, and to fork it, as long as changes to the mod itself stay open source under the same license. The terms are in [LICENSE.md](LICENSE.md), and the GPL-3.0 text they build on is in [COPYING](COPYING).
+
+---
 
 Nothing in this world is permanent, but truths like math clearly are. I hope you see the order of our universe and realize its creator is intentional. He desires a relationship with you. Jesus loves you, died for you, and lives again that you can live again free from the chains of evil. He has transformed my life, I pray He transforms yours. God bless!
