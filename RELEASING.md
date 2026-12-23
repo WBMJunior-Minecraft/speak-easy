@@ -1,45 +1,49 @@
 # Releasing
 
-Releases are built and published by `.github/workflows/release.yml`, which calls the
-shared release workflow in [WBMJunior-Minecraft/mod-workflows](https://github.com/WBMJunior-Minecraft/mod-workflows).
+A version tag releases Speak Easy. `.github/workflows/release.yml` calls the shared release workflow in [mod-workflows](https://github.com/WBMJunior-Minecraft/mod-workflows), which waits for the Build workflow on that commit to pass, takes the jars it made, creates a GitHub release and uploads each jar to Modrinth as its own version. Merging never releases anything.
 
-## Once: the Modrinth project and token
+## The Modrinth project and token
 
-1. The Modrinth project `speak-easy` has to exist before the first release. The workflow
-   uploads versions to it; it doesn't create the project or write its description. The
-   description is kept in [MODRINTH.md](MODRINTH.md), and the icon is
-   `common/src/main/resources/assets/speakeasy/icon.png`.
-2. The `MODRINTH_TOKEN` secret is set once for the whole WBMJunior-Minecraft organization.
-   Private repos on GitHub's free plan can't read organization secrets, so either make this
-   repo public first or give it its own copy:
+1. The Modrinth project `speak-easy` exists. The workflow uploads versions to it, but never changes its page. The page's text and fields are kept in [MODRINTH.md](MODRINTH.md). While the project is still a draft, submit it for review once the first tag has uploaded its jars, because Modrinth only reviews a project that has a version.
+2. The `MODRINTH_TOKEN` secret is set once for the whole WBMJunior-Minecraft organization, with the **Create versions**, **Read projects** and **Read versions** scopes. On GitHub's free plan only public repos can read it, so a private repo has to be made public first or get its own copy:
 
    ```
-   gh secret set MODRINTH_TOKEN --repo WBMJunior-Minecraft/speak-easy
+   gh secret set MODRINTH_TOKEN -R WBMJunior-Minecraft/speak-easy
    ```
 
-Without the token, releases still get built and attached to a GitHub release, and the
-Modrinth step only does a dry run that lists what it would upload.
-
-## The 1.21.1 branch
-
-This branch, `1.21.1`, builds Speak Easy for Minecraft 1.21.1 on Fabric and NeoForge. `main`
-builds 26.x. The two are too far apart to build from the same code, so changes made on `main`
-are brought here by hand or with `git cherry-pick`, and both keep the same `version=`.
-Everything in `core/` is plain Java and is the same on both.
+Without the token, a tag still makes the GitHub release, and the Modrinth step only lists what it would upload. To pause uploads, add the Actions variable `MODRINTH_PUBLISH` with the value `false`.
 
 ## Each release
 
-1. Release the 26.x version from `main` first.
-2. Here, set the same `version=` in `gradle.properties` and add its section to `CHANGELOG.md`.
-3. Tag the newest commit of this branch with the version and `+1.21.1`:
+1. Set `version=` in `gradle.properties` and add a `## <version>` section at the top of [CHANGELOG.md](CHANGELOG.md). That section becomes the release notes.
+2. Update [README.md](README.md) and [MODRINTH.md](MODRINTH.md) if anything they say has changed.
+3. Merge to `main`, then tag its newest commit:
 
    ```
-   gh api repos/WBMJunior-Minecraft/speak-easy/git/refs -f ref=refs/tags/v1.0.1+1.21.1 -f sha=$(gh api repos/WBMJunior-Minecraft/speak-easy/commits/1.21.1 --jq .sha)
+   gh api repos/WBMJunior-Minecraft/speak-easy/git/refs -f ref=refs/tags/v<version> -f sha="$(gh api repos/WBMJunior-Minecraft/speak-easy/commits/main --jq .sha)"
    ```
 
-The workflow waits for the Build workflow on that commit to pass. Its 2 jars join the `v1.0.1`
-GitHub release and go to Modrinth as `1.0.1+1.21.1-fabric` and `1.0.1+1.21.1-neoforge`, listed
-for 1.21.1 only. Versions already on Modrinth are skipped, so a failed run can be re-run.
+4. If MODRINTH.md changed, paste it into the project's Description on Modrinth.
+
+The run takes 8 jars, Fabric and NeoForge for each 26.x line, and each becomes its own Modrinth version, like `<version>+26.4-fabric`. The 26.1 jars are listed for 26.1, 26.1.1 and 26.1.2, and the 26.4 jars for 26.4 and 26.4.1. Versions already on Modrinth are skipped, so a failed run can be re-run. A tag like `v<version>-beta.1` goes out as beta on Modrinth and as a pre-release on GitHub, when `version=` says the same.
+
+Fabric versions list Fabric API as required.
+
+## The 1.21.1 branch
+
+The branch `1.21.1` builds Speak Easy for Minecraft 1.21.1, and `main` builds 26.x. The two are too far apart to build from the same code, so changes are brought over by hand or with `git cherry-pick`, and both keep the same `version=`. Everything in `core/` is plain Java and is the same on both.
+
+Release it after `main`'s release, with the same version and `+1.21.1`:
+
+```
+gh api repos/WBMJunior-Minecraft/speak-easy/git/refs -f ref=refs/tags/v<version>+1.21.1 -f sha="$(gh api repos/WBMJunior-Minecraft/speak-easy/commits/1.21.1 --jq .sha)"
+```
+
+Its 2 jars join the `v<version>` GitHub release and go to Modrinth as `<version>+1.21.1-fabric` and `<version>+1.21.1-neoforge`, listed for 1.21.1 only.
+
+## Adding a Minecraft version
+
+Add `versions/<mc>.properties` and the version to the matrix in `build.yml`, then raise `expected_jars` in `release.yml` by 2. Code that no longer compiles goes in `src/compat`.
 
 ## The icon
 
