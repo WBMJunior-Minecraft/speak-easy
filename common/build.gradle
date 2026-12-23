@@ -5,13 +5,6 @@ plugins {
     id 'net.neoforged.moddev'
 }
 
-repositories {
-    exclusiveContent {
-        forRepository { maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' } }
-        filter { includeGroupAndSubgroups('net.fabricmc') }
-    }
-}
-
 neoForge {
     neoFormVersion = project.property('neo_form_version')
 }

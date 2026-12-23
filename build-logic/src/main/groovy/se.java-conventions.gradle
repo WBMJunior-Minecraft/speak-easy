@@ -7,6 +7,12 @@ java {
 }
 
 repositories {
+    // Fabric's own artifacts only come from Fabric's maven, so a busy Maven Central (HTTP 429)
+    // can't fail a build over them.
+    exclusiveContent {
+        forRepository { maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' } }
+        filter { includeGroupAndSubgroups('net.fabricmc') }
+    }
     mavenCentral()
 }
 
