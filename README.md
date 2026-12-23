@@ -1,6 +1,6 @@
 # Speak Easy
 
-A bigger, friendlier chat for Minecraft 26.4, on Fabric and NeoForge.
+A bigger, friendlier chat for Minecraft 26.1 to 26.4, on Fabric and NeoForge.
 
 - **Emoji:** type `:heart:` or `:tada:` and it shows as a Twemoji picture. Start typing `:hea` for suggestions: like commands, Tab fills in the top one and each Tab (or arrow key) after that fills in the next, the mouse wheel scrolls, and Enter or a click finishes it. Or open the picker with the smiley button at the end of the chat box. All 1,868 standard emoji are there.
 - **@mentions:** type `@` to pick from the players online, shown with their faces. Online players' names are colored in chat, and a message that mentions you gets a gold bar beside it and plays a bell.
@@ -43,10 +43,12 @@ Staff are players at `staff.permission_level` (2 by default, which is ops).
 ## Building
 
 ```
-./gradlew build
+./gradlew build -Pmc=26.4
 ```
 
-Jars land in `fabric/build/libs` and `neoforge/build/libs`. `scripts/run-client-xvfb.sh` runs the Fabric client test in a virtual screen and saves screenshots of the chat box. Releasing is in `RELEASING.md`.
+Pick the Minecraft version with `-Pmc`: `26.1.2`, `26.2`, `26.3` or `26.4` (the default). Each version's dependencies are in `versions/`, and the few game calls that differ between versions live in `src/compat`. The 26.1.2 jar also runs on 26.1 and 26.1.1, and the 26.4 jar on 26.4.1.
+
+Jars land in `fabric/build/libs` and `neoforge/build/libs`. `scripts/run-client-xvfb.sh -Pmc=<version>` runs the Fabric client tests in a virtual screen and saves screenshots of the chat box. `scripts/run-mixed-servers.sh <version>` also tries a plain Minecraft server and a plain Minecraft player. Releasing is in `RELEASING.md`.
 
 ## Credits
 

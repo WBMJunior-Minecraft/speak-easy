@@ -12,7 +12,7 @@ import java.util.Locale;
 import java.util.Map;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
+import io.github.wbmjunior.speakeasy.compat.McClient;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -25,6 +25,11 @@ import org.jspecify.annotations.Nullable;
  * while typing, the emoji picker behind the smiley button, the channel tabs, and the picture button.
  */
 public final class ChatExtras {
+    /** The chat screen, which keeps one of these; drawing hooks reach it through this. */
+    public interface Holder {
+        ChatExtras speakeasy$extras();
+    }
+
     private static final int TAB = InputConstants.KEY_TAB, ENTER = InputConstants.KEY_RETURN, KP_ENTER = InputConstants.KEY_NUMPADENTER,
             ESCAPE = InputConstants.KEY_ESCAPE, UP = InputConstants.KEY_UP, DOWN = InputConstants.KEY_DOWN;
     private static final int ROW = 11;
@@ -341,7 +346,7 @@ public final class ChatExtras {
             Emoji smile = SpeakEasyClient.index().byShortcode("slightly_smiling_face").orElse(null);
             boolean hot = in(mouseX, mouseY, buttonX, buttonY, 12, 12) || pickerOpen;
             g.fill(buttonX, buttonY, buttonX + 12, buttonY + 12, hot ? 0x80FFFFFF : 0x40FFFFFF);
-            if (smile != null) g.blitSprite(GuiPipeline.TEXTURED, EmojiChat.sprite(smile), buttonX + 1, buttonY + 1, 10, 10);
+            if (smile != null) McClient.sprite(g, EmojiChat.sprite(smile), buttonX + 1, buttonY + 1, 10, 10);
         }
         picX = -1;
         if (SpeakEasyClient.pictures()) {
@@ -349,7 +354,7 @@ public final class ChatExtras {
             boolean hot = in(mouseX, mouseY, picX, buttonY, 12, 12);
             g.fill(picX, buttonY, picX + 12, buttonY + 12, hot ? 0x80FFFFFF : 0x40FFFFFF);
             Emoji frame = SpeakEasyClient.index().byShortcode("frame_with_picture").orElse(null);
-            if (frame != null) g.blitSprite(GuiPipeline.TEXTURED, EmojiChat.sprite(frame), picX + 1, buttonY + 1, 10, 10);
+            if (frame != null) McClient.sprite(g, EmojiChat.sprite(frame), picX + 1, buttonY + 1, 10, 10);
             if (hot) g.setTooltipForNextFrame(font, Component.translatable("speakeasy.client.send_picture"), mouseX, mouseY);
         }
 
@@ -386,7 +391,7 @@ public final class ChatExtras {
                 Item item = suggestions.get(at);
                 int y = top + i * ROW;
                 if (at == selected) g.fill(2, y, 2 + w, y + ROW, HILITE);
-                if (item.emoji() != null) g.blitSprite(GuiPipeline.TEXTURED, EmojiChat.sprite(item.emoji()), 3, y + 1, 9, 9);
+                if (item.emoji() != null) McClient.sprite(g, EmojiChat.sprite(item.emoji()), 3, y + 1, 9, 9);
                 else if (item.skin() != null) PlayerFaceExtractor.extractRenderState(g, item.skin(), 3, y + 1, 9);
                 g.text(font, fitted(item), 15, y + 2, at == selected ? 0xFFFFFF55 : 0xFFDDDDDD, false);
             }
@@ -409,7 +414,7 @@ public final class ChatExtras {
             for (int i = 0; i < icons.size(); i++) {
                 int tx = px + 2 + i * 14;
                 if (i == group) g.fill(tx, py + 2, tx + 13, py + 15, HILITE);
-                g.blitSprite(GuiPipeline.TEXTURED, EmojiChat.sprite(icons.get(i)), tx + 2, py + 4, 9, 9);
+                McClient.sprite(g, EmojiChat.sprite(icons.get(i)), tx + 2, py + 4, 9, 9);
             }
             List<Emoji> list = currentGroup();
             Emoji hover = null;
@@ -422,7 +427,7 @@ public final class ChatExtras {
                         g.fill(x, y, x + CELL, y + CELL, HILITE);
                         hover = list.get(i);
                     }
-                    g.blitSprite(GuiPipeline.TEXTURED, EmojiChat.sprite(list.get(i)), x + 2, y + 2, 10, 10);
+                    McClient.sprite(g, EmojiChat.sprite(list.get(i)), x + 2, y + 2, 10, 10);
                 }
             }
             if (hover != null) g.setTooltipForNextFrame(font, Component.literal(hover.code() + "  " + hover.label()), mouseX, mouseY);

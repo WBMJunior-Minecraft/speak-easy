@@ -1,5 +1,6 @@
 package io.github.wbmjunior.speakeasy.client;
 
+import io.github.wbmjunior.speakeasy.compat.McClient;
 import io.github.wbmjunior.speakeasy.core.chat.Mentions;
 import java.util.HashSet;
 import java.util.List;
@@ -10,13 +11,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.multiplayer.chat.GuiMessageTag;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.contents.PlainTextContents;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.sounds.SoundEvents;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -90,7 +89,7 @@ public final class MentionChat {
         long now = System.currentTimeMillis();
         if (now - lastPing < 1000) return;
         lastPing = now;
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL, 1.4F, 0.7F));
+        McClient.bell(1.4F, 0.7F);
     }
 
     private static Component walk(Component c, Set<String> online, String me, int depth) {

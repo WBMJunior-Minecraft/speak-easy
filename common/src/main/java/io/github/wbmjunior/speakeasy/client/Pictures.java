@@ -20,10 +20,9 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
+import io.github.wbmjunior.speakeasy.compat.McClient;
+import io.github.wbmjunior.speakeasy.compat.Screens;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
-import net.minecraft.client.renderer.texture.ExternalTextureProvider;
-import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
@@ -78,7 +77,7 @@ public final class Pictures {
         List<Integer> delays = List.of();
         ByteArrayOutputStream buf;
         Identifier texture;
-        TextureResources resources;
+        AutoCloseable resources;
         int frames = 1, loopMs;
         /** When the request went out or the last piece came in, to ask again if the server went quiet. */
         long lastProgress;
@@ -121,7 +120,7 @@ public final class Pictures {
                 .withHoverEvent(new HoverEvent.ShowText(Component.translatable("speakeasy.client.picture_hover"))));
         adding = post;
         try {
-            Minecraft.getInstance().gui.hud.getChat().addServerSystemMessage(Component.empty().append(p.prefix()).append(" ").append(label));
+            Screens.chat().addServerSystemMessage(Component.empty().append(p.prefix()).append(" ").append(label));
         } finally {
             adding = null;
         }
@@ -202,9 +201,8 @@ public final class Pictures {
             for (int i = 0; i < pic.frames; i++) loop += Math.max(20, i < pic.delays.size() ? pic.delays.get(i) : 100);
             pic.loopMs = loop;
             pic.texture = SpeakEasy.id("picture/" + pic.id);
-            pic.resources = TextureResources.from2dImage(() -> "Speak Easy picture " + pic.id, image);
+            pic.resources = McClient.showPicture(pic.texture, image, "Speak Easy picture " + pic.id);
             image.close();
-            Minecraft.getInstance().getTextureManager().registerProvider(pic.texture, new ExternalTextureProvider(pic.resources));
             pic.state = State.READY;
             trim();
         } catch (Exception e) {
@@ -215,8 +213,7 @@ public final class Pictures {
 
     private static void free(Pic pic) {
         if (pic.resources != null) {
-            Minecraft.getInstance().getTextureManager().release(pic.texture);
-            pic.resources.close();
+            McClient.forgetPicture(pic.texture, pic.resources);
             pic.resources = null;
         }
     }
@@ -298,7 +295,7 @@ public final class Pictures {
             float scale = (float) pic.height / r.height();
             float v = frame * pic.height + (y0 - top) * scale;
             int srcH = Math.max(1, Math.round((y1 - y0) * scale));
-            g.blit(GuiPipeline.TEXTURED, pic.texture, 0, y0, 0, v, r.width(), y1 - y0, pic.width, srcH, pic.width, pic.height * pic.frames,
+            McClient.blit(g, pic.texture, 0, y0, 0, v, r.width(), y1 - y0, pic.width, srcH, pic.width, pic.height * pic.frames,
                     ARGB.color(alpha, 0xFFFFFF));
             if (r.post().pending) g.fill(0, y0, r.width(), y1, ARGB.color(alpha / 2, 0x000000));
         } else {
@@ -350,13 +347,13 @@ public final class Pictures {
 
     public static void openHovered() {
         Post p = hovered();
-        if (p != null) Minecraft.getInstance().gui.setScreen(new PictureScreen(Minecraft.getInstance().gui.screen(), p));
+        if (p != null) Screens.setScreen(new PictureScreen(Screens.screen(), p));
     }
 
     // ---- sending ----
 
     private static void chat(Component c) {
-        Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(c);
+        Screens.chat().addClientSystemMessage(c);
     }
 
     /** Opens the system file picker, then sends the chosen picture. */

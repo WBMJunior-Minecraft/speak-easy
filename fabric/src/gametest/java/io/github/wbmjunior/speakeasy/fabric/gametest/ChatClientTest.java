@@ -1,5 +1,6 @@
 package io.github.wbmjunior.speakeasy.fabric.gametest;
 
+import io.github.wbmjunior.speakeasy.compat.Screens;
 import io.github.wbmjunior.speakeasy.client.MentionChat;
 import io.github.wbmjunior.speakeasy.client.PictureScreen;
 import io.github.wbmjunior.speakeasy.client.Pictures;
@@ -30,7 +31,7 @@ public class ChatClientTest implements FabricClientGameTest {
     public void runTest(ClientGameTestContext context) {
         if (System.getenv("SE_TEST_ONLY_MIXED") != null) return;
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
-            world.getConnection().waitForChunksRender();
+            TestCompat.waitForChunks(world);
             world.getServer().runCommand("time set noon");
             context.waitFor(c -> SpeakEasyClient.serverHasMod(), 100);
             check(SpeakEasyClient.pictures(), "pictures should be on in the default (friends) preset");
@@ -76,7 +77,7 @@ public class ChatClientTest implements FabricClientGameTest {
             check(boxText(context).equals("I :heart:"), "Up should fill in as it moves back, got " + boxText(context));
             context.getInput().pressKey(InputConstants.KEY_RETURN);
             context.waitTicks(2);
-            String typed = context.computeOnClient(c -> ((ChatScreen) c.gui.screen()).getFocused() instanceof net.minecraft.client.gui.components.EditBox b ? b.getValue() : "");
+            String typed = context.computeOnClient(c -> ((ChatScreen) Screens.screen()).getFocused() instanceof net.minecraft.client.gui.components.EditBox b ? b.getValue() : "");
             check(typed.startsWith("I :heart: "), "Enter should finish the shortcode with :heart:, got " + typed);
             context.getInput().typeChars("this mod");
             context.getInput().pressKey(InputConstants.KEY_RETURN);
@@ -87,7 +88,7 @@ public class ChatClientTest implements FabricClientGameTest {
             context.waitTicks(2);
             double scale = context.computeOnClient(c -> (double) c.getWindow().getGuiScale());
             int[] smiley = context.computeOnClient(c -> {
-                var input = (net.minecraft.client.gui.components.EditBox) ((ChatScreen) c.gui.screen()).getFocused();
+                var input = (net.minecraft.client.gui.components.EditBox) ((ChatScreen) Screens.screen()).getFocused();
                 return new int[] {input.getX() + input.getWidth() + 9, input.getY() + 5};
             });
             context.getInput().setCursorPos(smiley[0] * scale, smiley[1] * scale);
@@ -131,7 +132,7 @@ public class ChatClientTest implements FabricClientGameTest {
             context.waitTicks(2);
             context.takeScreenshot("speakeasy-picture-viewer");
             context.getInput().pressKey(InputConstants.KEY_ESCAPE);
-            context.waitFor(c -> c.gui.screen() instanceof ChatScreen);
+            context.waitFor(c -> Screens.screen() instanceof ChatScreen);
             context.setScreen(() -> null);
             LOG.info("Speak Easy client test passed");
         }
@@ -165,6 +166,6 @@ public class ChatClientTest implements FabricClientGameTest {
     }
 
     private static String boxText(ClientGameTestContext context) {
-        return context.computeOnClient(c -> ((ChatScreen) c.gui.screen()).getFocused() instanceof net.minecraft.client.gui.components.EditBox b ? b.getValue() : "");
+        return context.computeOnClient(c -> ((ChatScreen) Screens.screen()).getFocused() instanceof net.minecraft.client.gui.components.EditBox b ? b.getValue() : "");
     }
 }

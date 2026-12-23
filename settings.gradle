@@ -25,3 +25,17 @@ includeBuild('build-logic')
 include('core')
 // common: loader-neutral Minecraft code, compiled into both loader jars.
 include('common', 'fabric', 'neoforge')
+
+// Pick the Minecraft version to build with -Pmc=<version>, for example ./gradlew build -Pmc=26.2
+// Each version's dependency versions live in versions/<version>.properties.
+def mc = providers.gradleProperty('mc').getOrElse(providers.gradleProperty('default_mc').get())
+def versionFile = file("versions/${mc}.properties")
+if (!versionFile.exists()) {
+    throw new GradleException("No versions/${mc}.properties. Supported: " +
+            file('versions').list().findAll { it.endsWith('.properties') }.collect { it - '.properties' }.sort().join(', '))
+}
+def versionProps = new Properties()
+versionFile.withInputStream { versionProps.load(it) }
+gradle.beforeProject { project ->
+    versionProps.each { key, value -> project.ext.set(key as String, value) }
+}

@@ -13,6 +13,7 @@
     "client.ChatComponentMixin",
     "client.ChatFocusedAccessMixin",
     "client.ChatScreenMixin",
+    "client.ChatScreenRenderMixin",
     "client.GuiMessageMixin"
   ],
   "server": [],

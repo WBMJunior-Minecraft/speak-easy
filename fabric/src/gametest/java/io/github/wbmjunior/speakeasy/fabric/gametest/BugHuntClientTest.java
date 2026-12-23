@@ -55,7 +55,7 @@ public class BugHuntClientTest implements FabricClientGameTest {
                 SpeakEasyServer.get(s).reload();
             });
             try (var conn = server.connect()) {
-                conn.waitForChunksRender();
+                TestCompat.waitForChunks(conn);
                 context.waitFor(c -> SpeakEasyClient.serverHasMod(), 200);
                 String me = context.computeOnClient(c -> c.getUser().getName());
 
@@ -92,7 +92,7 @@ public class BugHuntClientTest implements FabricClientGameTest {
                 context.waitFor(c -> SpeakEasyClient.pictures(), 100);
                 Path file = picture();
                 context.runOnClient(c -> Pictures.send(file));
-                server.waitFor(s -> hasPng(SpeakEasyServer.get(s).media().dir()), 400);
+                ServerWait.until(context, server, s -> hasPng(SpeakEasyServer.get(s).media().dir()), 400);
                 String id = server.computeOnServer(BugHuntClientTest::onlyPicture);
                 context.waitFor(c -> Pictures.showForTest(id), 400);
                 context.runOnClient(c -> {
@@ -117,21 +117,21 @@ public class BugHuntClientTest implements FabricClientGameTest {
         // next world. Cleaning is held up for 3 seconds so the world is sure to close first.
         PictureService.slowCleaningForTest(3000);
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
-            world.getConnection().waitForChunksRender();
+            TestCompat.waitForChunks(world);
             context.waitFor(c -> SpeakEasyClient.pictures(), 200);
             Path first = picture();
             context.runOnClient(c -> Pictures.send(first));
-            world.getServer().waitFor(s -> PictureService.cleaningForTest() > 0, 200);
+            ServerWait.until(context, world.getServer(), s -> PictureService.cleaningForTest() > 0, 200);
         }
         PictureService.slowCleaningForTest(0);
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
-            world.getConnection().waitForChunksRender();
+            TestCompat.waitForChunks(world);
             context.waitFor(c -> SpeakEasyClient.pictures(), 200);
             context.waitTicks(80); // the first world's cleaning has finished by now
             Path second = picture();
             context.runOnClient(c -> Pictures.send(second));
             try {
-                world.getServer().waitFor(s -> hasPng(SpeakEasyServer.get(s).media().dir()), 300);
+                ServerWait.until(context, world.getServer(), s -> hasPng(SpeakEasyServer.get(s).media().dir()), 300);
                 ChatClientTest.LOG.info("Pictures work in the next world after leaving one mid-clean");
             } catch (AssertionError e) {
                 soft(false, "leaving a world while a picture was being cleaned blocked pictures in the next world");

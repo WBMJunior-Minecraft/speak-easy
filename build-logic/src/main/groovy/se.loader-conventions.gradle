@@ -29,6 +29,8 @@ processResources {
         description: project.property('description'), java_version: project.property('java_version'),
         minecraft_version: project.property('minecraft_version'),
         minecraft_version_range: project.property('minecraft_version_range'),
+        fabric_minecraft_range: project.property('fabric_minecraft_range'),
+        neoforge_version_range: project.property('neoforge_version_range'),
         fabric_loader_version: project.property('fabric_loader_version'),
         neoforge_version: project.property('neoforge_version'),
         neoforge_loader_version_range: project.property('neoforge_loader_version_range'),

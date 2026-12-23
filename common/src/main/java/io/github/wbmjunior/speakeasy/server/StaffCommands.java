@@ -2,7 +2,7 @@ package io.github.wbmjunior.speakeasy.server;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
-import net.minecraft.commands.arguments.StringArgument;
+import io.github.wbmjunior.speakeasy.compat.Mc;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.time.Instant;
@@ -10,7 +10,6 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import net.minecraft.ChatFormatting;
-import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -30,21 +29,21 @@ public final class StaffCommands {
         d.register(Commands.literal("report")
                 .then(Commands.argument("player", EntityArgument.player())
                         .executes(c -> report(c, ""))
-                        .then(Commands.argument("reason", StringArgument.greedyString())
-                                .executes(c -> report(c, StringArgument.getString(c, "reason"))))));
+                        .then(Commands.argument("reason", Mc.greedy())
+                                .executes(c -> report(c, Mc.string(c, "reason"))))));
 
         d.register(Commands.literal("speakeasy")
                 // Minecraft 26.4 only lets vanilla permission checks gate a command, so this is the
                 // lowest staff level; each command checks the configured staff level itself.
-                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_MODERATORS))
+                .requires(Mc.moderators())
                 .then(Commands.literal("reload").executes(staff(StaffCommands::reload)))
                 .then(Commands.literal("reports").executes(staff(StaffCommands::reports)))
                 .then(Commands.literal("pictures")
                         .then(Commands.literal("mute").then(Commands.argument("player", EntityArgument.player()).executes(staff(c -> mute(c, true)))))
                         .then(Commands.literal("unmute").then(Commands.argument("player", EntityArgument.player()).executes(staff(c -> mute(c, false)))))
-                        .then(Commands.literal("approve").then(Commands.argument("id", StringArgument.word()).executes(staff(c -> picture(c, "approve")))))
-                        .then(Commands.literal("deny").then(Commands.argument("id", StringArgument.word()).executes(staff(c -> picture(c, "deny")))))
-                        .then(Commands.literal("delete").then(Commands.argument("id", StringArgument.word()).executes(staff(c -> picture(c, "delete")))))
+                        .then(Commands.literal("approve").then(Commands.argument("id", Mc.word()).executes(staff(c -> picture(c, "approve")))))
+                        .then(Commands.literal("deny").then(Commands.argument("id", Mc.word()).executes(staff(c -> picture(c, "deny")))))
+                        .then(Commands.literal("delete").then(Commands.argument("id", Mc.word()).executes(staff(c -> picture(c, "delete")))))
                         .then(Commands.literal("waiting").executes(staff(StaffCommands::waiting)))));
     }
 
@@ -123,7 +122,7 @@ public final class StaffCommands {
     }
 
     private static int picture(CommandContext<CommandSourceStack> c, String what) {
-        String id = StringArgument.getString(c, "id");
+        String id = Mc.string(c, "id");
         return PictureService.staffAction(c.getSource(), what, id);
     }
 

@@ -2,7 +2,7 @@
 
 ## 1.0.1
 
-Fixes, for Minecraft 26.4 on Fabric and NeoForge.
+Now for every Minecraft 26.x version: 26.1 to 26.1.2, 26.2, 26.3 and 26.4 to 26.4.1, on Fabric and NeoForge. There is one file per version and loader. Also fixes:
 
 - The word filter and chat rate limit now also cover `/msg`, `/tell`, `/me` and `/teammsg`, not only plain chat.
 - The word filter catches words hidden with invisible characters, accents or fullwidth letters.

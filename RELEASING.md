@@ -30,10 +30,11 @@ Modrinth step only does a dry run that lists what it would upload.
    git push origin v1.0.0
    ```
 
-The workflow waits for the Build workflow on that commit to pass, takes its 2 jars
-(`speakeasy-fabric-26.4-<version>.jar` and `speakeasy-neoforge-26.4-<version>.jar`), makes
-the GitHub release, and uploads each jar to Modrinth as its own version, for example
-`1.0.0+26.4-fabric`. Versions already on Modrinth are skipped, so a failed run can be re-run.
+The workflow waits for the Build workflow on that commit to pass, takes its 8 jars (one per
+Minecraft version and loader, for example `speakeasy-fabric-26.1.2-<version>.jar` and
+`speakeasy-neoforge-26.4-<version>.jar`), makes the GitHub release, and uploads each jar to
+Modrinth as its own version, for example `1.0.1+26.1-fabric`. Each one is tagged with every
+release of its minor version that Modrinth lists, so the 26.4 jars also cover 26.4.1. Versions already on Modrinth are skipped, so a failed run can be re-run.
 
 ## The icon
 

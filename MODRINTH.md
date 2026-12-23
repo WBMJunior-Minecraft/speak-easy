@@ -14,7 +14,7 @@
 
 A bigger, friendlier Minecraft chat, with emoji, @mentions, channels and pictures, and safety tools so staff stay in charge.
 
-Minecraft 26.4, on Fabric (needs Fabric API) and NeoForge.
+Minecraft 26.1 to 26.4, on Fabric (needs Fabric API) and NeoForge. Download the file for your Minecraft version and loader.
 
 ## What it adds
 

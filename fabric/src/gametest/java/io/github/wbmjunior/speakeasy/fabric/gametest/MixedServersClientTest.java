@@ -51,7 +51,7 @@ public class MixedServersClientTest implements FabricClientGameTest {
     private static void onVanillaServer(ClientGameTestContext context, String address) {
         // Come from a Speak Easy world, as a player would after singleplayer or another server.
         try (var world = context.worldBuilder().create()) {
-            world.getConnection().waitForChunksRender();
+            TestCompat.waitForChunks(world);
             context.waitFor(c -> SpeakEasyClient.serverHasMod(), 200);
         }
         context.waitTicks(20);
@@ -98,10 +98,10 @@ public class MixedServersClientTest implements FabricClientGameTest {
                 SpeakEasyServer.get(s).reload();
             });
             try (var conn = server.connect()) {
-                conn.waitForChunksRender();
+                TestCompat.waitForChunks(conn);
                 context.waitFor(c -> SpeakEasyClient.serverHasMod(), 200);
                 ChatClientTest.LOG.info("MIXED: ready for Bob");
-                server.waitFor(s -> s.getPlayerList().getPlayerByName("Bob") != null, 20 * 180);
+                ServerWait.until(context, server, s -> s.getPlayerList().getPlayerByName("Bob") != null, 20 * 180);
                 ServerPlayer bob = server.computeOnServer(s -> s.getPlayerList().getPlayerByName("Bob"));
                 check(!server.computeOnServer(s -> io.github.wbmjunior.speakeasy.net.SpeakNet.hasMod(bob)), "Bob shouldn't look like he has the mod");
                 int before = context.computeOnClient(c -> MentionChat.mentionsSeen());
@@ -126,9 +126,9 @@ public class MixedServersClientTest implements FabricClientGameTest {
                 context.runOnClient(c -> c.getConnection().sendCommand("msg Bob a private hello :tada:"));
                 ChatClientTest.LOG.info("MIXED: Bob can join the channel");
                 // Bob joins the channel and talks there, then tries a blocked word in /msg.
-                server.waitFor(s -> SpeakEasyServer.get(s).book().get("mixed").map(c -> c.has(bob.getUUID())).orElse(false), 20 * 90);
+                ServerWait.until(context, server, s -> SpeakEasyServer.get(s).book().get("mixed").map(c -> c.has(bob.getUUID())).orElse(false), 20 * 90);
                 ChatClientTest.LOG.info("MIXED: Bob joined the channel");
-                server.waitFor(s -> blockedFromBob(s), 20 * 90);
+                ServerWait.until(context, server, s -> blockedFromBob(s), 20 * 90);
                 ChatClientTest.LOG.info("MIXED: Bob's blocked /msg was stopped");
                 context.waitTicks(300); // the script takes Bob's screenshot now
                 context.setScreen(() -> new ChatScreen("", false));
