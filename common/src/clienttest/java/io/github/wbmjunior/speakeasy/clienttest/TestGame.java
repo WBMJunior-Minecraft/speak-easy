@@ -67,6 +67,12 @@ public final class TestGame {
 
     private static void runAll() {
         try {
+            if (JoinClientTest.server() != null) {
+                JoinClientTest.run();
+                LOG.info("SE CLIENTTEST PASSED");
+                Minecraft.getInstance().stop();
+                return;
+            }
             ChatClientTest.run();
             LOG.info("SE CLIENTTEST chat passed");
             PresetsClientTest.run();

@@ -54,7 +54,7 @@ Jars land in `fabric/build/libs` and `neoforge/build/libs`. The game and loader 
 
 The one part built differently from 26.x is emoji inside a chat message: Minecraft 1.21.1 can't put a picture in a line of text, so the build makes a font out of the emoji pictures (`EmojiFontTask` in `build-logic`), and chat draws each emoji as a letter of it. Copied chat and the game's log still have the real emoji.
 
-`scripts/run-client-xvfb.sh fabric` (or `neoforge`) runs the tests in a real game on a virtual screen and saves screenshots of the chat box: emoji, suggestions, the picker, mentions, channels and pictures, what the `camp` and `open` presets let players do, and the bugs fixed in 1.0.1. Releasing is in `RELEASING.md`.
+`scripts/run-client-xvfb.sh fabric` (or `neoforge`) runs the tests in a real game on a virtual screen and saves screenshots of the chat box: emoji, suggestions, the picker, mentions, channels and pictures, what the `camp` and `open` presets let players do, and the bugs fixed in 1.0.1. To try it on a server that's already running instead, set `SE_TEST_SERVER=host:port` first; `JoinClientTest` says what else it takes. Releasing is in `RELEASING.md`.
 
 ## Credits
 
