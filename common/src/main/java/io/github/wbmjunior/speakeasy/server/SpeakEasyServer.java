@@ -26,11 +26,8 @@ import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.Permission;
-import net.minecraft.server.permissions.PermissionLevel;
-import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.level.storage.LevelResource;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Speak Easy's state for one running server: settings, channels, limits, stored pictures and the
@@ -121,16 +118,12 @@ public final class SpeakEasyServer {
         return new ChannelBook.Rules(settings.channelsEnabled(), settings.channelsPerPlayer(), settings.privateChannels(), settings.maxMembers());
     }
 
-    public boolean isStaff(PermissionSet permissions) {
-        return permissions.hasPermission(new Permission.HasCommandLevel(PermissionLevel.byId(settings.staffLevel())));
-    }
-
     public boolean isStaff(ServerPlayer player) {
-        return isStaff(player.permissions());
+        return player.hasPermissions(settings.staffLevel());
     }
 
     public boolean isStaff(CommandSourceStack source) {
-        return isStaff(source.permissions());
+        return source.hasPermission(settings.staffLevel());
     }
 
     public boolean canPostPictures(ServerPlayer player) {

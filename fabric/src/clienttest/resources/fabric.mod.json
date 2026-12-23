@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "speakeasy_clienttest",
+  "version": "1",
+  "name": "Speak Easy client tests",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["io.github.wbmjunior.speakeasy.clienttest.FabricClientTest"]
+  },
+  "depends": { "speakeasy": "*" }
+}

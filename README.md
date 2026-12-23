@@ -1,6 +1,8 @@
 # Speak Easy
 
-A bigger, friendlier chat for Minecraft 26.1 to 26.4, on Fabric and NeoForge.
+A bigger, friendlier chat for Minecraft, on Fabric and NeoForge.
+
+This is the Minecraft 1.21.1 branch, for Fabric (with Fabric API) and NeoForge 21.1.60 or newer. The [main branch](https://github.com/WBMJunior-Minecraft/speak-easy) is for Minecraft 26.x. Both have the same features, commands, presets and safety settings, and the settings and world files are the same, so a 1.21.1 server that moves to 26.x keeps its channels, pictures and mutes.
 
 - **Emoji:** type `:heart:` or `:tada:` and it shows as a Twemoji picture. Start typing `:hea` for suggestions: like commands, Tab fills in the top one and each Tab (or arrow key) after that fills in the next, the mouse wheel scrolls, and Enter or a click finishes it. Or open the picker with the smiley button at the end of the chat box. All 1,868 standard emoji are there.
 - **@mentions:** type `@` to pick from the players online, shown with their faces. Online players' names are colored in chat, and a message that mentions you gets a gold bar beside it and plays a bell.
@@ -42,13 +44,17 @@ Staff are players at `staff.permission_level` (2 by default, which is ops).
 
 ## Building
 
+Needs Java 21.
+
 ```
-./gradlew build -Pmc=26.4
+./gradlew build --configure-on-demand
 ```
 
-Pick the Minecraft version with `-Pmc`: `26.1.2`, `26.2`, `26.3` or `26.4` (the default). Each version's dependencies are in `versions/`, and the few game calls that differ between versions live in `src/compat`. The 26.1.2 jar also runs on 26.1 and 26.1.1, and the 26.4 jar on 26.4.1.
+Jars land in `fabric/build/libs` and `neoforge/build/libs`. The game and loader versions are in `versions/1.21.1.properties`, and the game calls that differ from 26.x are in `common/src/compat/mc1_21_1`.
 
-Jars land in `fabric/build/libs` and `neoforge/build/libs`. `scripts/run-client-xvfb.sh -Pmc=<version>` runs the Fabric client tests in a virtual screen and saves screenshots of the chat box. `scripts/run-mixed-servers.sh <version>` also tries a plain Minecraft server and a plain Minecraft player. Releasing is in `RELEASING.md`.
+The one part built differently from 26.x is emoji inside a chat message: Minecraft 1.21.1 can't put a picture in a line of text, so the build makes a font out of the emoji pictures (`EmojiFontTask` in `build-logic`), and chat draws each emoji as a letter of it. Copied chat and the game's log still have the real emoji.
+
+`scripts/run-client-xvfb.sh fabric` (or `neoforge`) runs the tests in a real game on a virtual screen and saves screenshots of the chat box: emoji, suggestions, the picker, mentions, channels and pictures, what the `camp` and `open` presets let players do, and the bugs fixed in 1.0.1. Releasing is in `RELEASING.md`.
 
 ## Credits
 

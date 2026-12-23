@@ -6,13 +6,13 @@ import io.github.wbmjunior.speakeasy.net.SpeakNet;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 @Mod(value = SpeakEasy.MOD_ID, dist = Dist.CLIENT)
 public class SpeakEasyNeoForgeClient {
     public SpeakEasyNeoForgeClient() {
-        SpeakNet.setClient(payload -> ClientPacketDistributor.sendToServer(payload));
+        SpeakNet.setClient(payload -> PacketDistributor.sendToServer(payload));
         SpeakEasyClient.init();
         // Leaving can be reported after the next server has been joined; only forget if that next
         // server hasn't taken over.

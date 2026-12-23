@@ -2,7 +2,7 @@
 
 ## 1.0.1
 
-Now for every Minecraft 26.x version: 26.1 to 26.1.2, 26.2, 26.3 and 26.4 to 26.4.1, on Fabric and NeoForge. There is one file per version and loader. Also fixes:
+First version for Minecraft 1.21.1, on Fabric and NeoForge (21.1.60 or newer). It does everything the 26.x version does. If you played 1.0.0 on 26.4, 1.0.1 also fixes:
 
 - The word filter and chat rate limit now also cover `/msg`, `/tell`, `/me` and `/teammsg`, not only plain chat.
 - The word filter catches words hidden with invisible characters, accents or fullwidth letters.
@@ -17,7 +17,7 @@ Now for every Minecraft 26.x version: 26.1 to 26.1.2, 26.2, 26.3 and 26.4 to 26.
 
 ## 1.0.0
 
-First release, for Minecraft 26.4 on Fabric and NeoForge.
+First release, for Minecraft 26.4 only.
 
 - **Emoji:** `:shortcodes:` and typed emoji show as Twemoji pictures in chat. Typing `:hea` suggests matches, shortest first. Like commands, Tab fills in the top one and each Tab or arrow key after that fills in the next. The smiley button opens a picker with all 1,868 standard emoji.
 - **@mentions:** typing `@` suggests the players online, with their faces. Names of online players are colored in chat. A message that mentions you gets a gold bar beside it and plays a bell.

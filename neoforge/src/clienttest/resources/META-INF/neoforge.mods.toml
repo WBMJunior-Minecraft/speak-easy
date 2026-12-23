@@ -1,0 +1,8 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "LGPL-3.0-only"
+
+[[mods]]
+modId = "speakeasy_clienttest"
+version = "1"
+displayName = "Speak Easy client tests"

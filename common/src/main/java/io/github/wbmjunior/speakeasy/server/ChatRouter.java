@@ -1,5 +1,6 @@
 package io.github.wbmjunior.speakeasy.server;
 
+import io.github.wbmjunior.speakeasy.compat.Mc;
 import io.github.wbmjunior.speakeasy.SpeakEasy;
 import io.github.wbmjunior.speakeasy.core.chat.ChannelBook;
 import java.util.ArrayList;
@@ -12,9 +13,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.MessageArgument;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.ChatType;
-import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.OutgoingChatMessage;
 import net.minecraft.network.chat.PlayerChatMessage;
@@ -78,7 +77,7 @@ public final class ChatRouter {
             Optional<String> hit = s.filter().check(text);
             if (hit.isPresent()) {
                 player.sendSystemMessage(Msg.t("speakeasy.chat.blocked").withStyle(ChatFormatting.RED));
-                s.log().write("Blocked from " + player.getPlainTextName() + " (" + player.getUUID() + ") for \"" + hit.get() + "\": " + text);
+                s.log().write("Blocked from " + Mc.name(player) + " (" + player.getUUID() + ") for \"" + hit.get() + "\": " + text);
                 return false;
             }
         }
@@ -89,8 +88,8 @@ public final class ChatRouter {
     public static MutableComponent tag(String channel) {
         return Component.literal("[#" + channel + "]").withStyle(Style.EMPTY
                 .withColor(ChatFormatting.AQUA)
-                .withHoverEvent(new HoverEvent.ShowText(Msg.t("speakeasy.channel.tag_hover", channel)))
-                .withClickEvent(new ClickEvent.SuggestCommand("/ch say " + channel + " ")));
+                .withHoverEvent(Mc.showText(Msg.t("speakeasy.channel.tag_hover", channel)))
+                .withClickEvent(Mc.suggestCommand("/ch say " + channel + " ")));
     }
 
     /** Sends a signed message to everyone in a channel who is online. */

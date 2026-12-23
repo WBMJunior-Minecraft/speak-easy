@@ -14,7 +14,6 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.server.level.ServerPlayer;
@@ -70,12 +69,12 @@ public final class StaffCommands {
         }
         SpeakEasyServer s = SpeakEasyServer.get(c.getSource().getServer());
         List<String> msgs = s.recentMessages(about.getUUID());
-        s.addReport(new SpeakEasyServer.Report(System.currentTimeMillis(), by.getPlainTextName(), about.getPlainTextName(), reason.strip(), msgs));
+        s.addReport(new SpeakEasyServer.Report(System.currentTimeMillis(), Mc.name(by), Mc.name(about), reason.strip(), msgs));
         c.getSource().sendSuccess(() -> Msg.t("speakeasy.report.sent", about.getDisplayName()), false);
         Component note = Msg.t("speakeasy.report.staff_note", by.getDisplayName(), about.getDisplayName(),
                 reason.isBlank() ? Msg.t("speakeasy.report.no_reason") : Component.literal(reason.strip()))
                 .withStyle(Style.EMPTY.withColor(ChatFormatting.GOLD)
-                        .withHoverEvent(new HoverEvent.ShowText(Msg.t("speakeasy.report.staff_hover"))));
+                        .withHoverEvent(Mc.showText(Msg.t("speakeasy.report.staff_hover"))));
         for (ServerPlayer p : s.server().getPlayerList().getPlayers()) {
             if (p != by && s.isStaff(p)) p.sendSystemMessage(note);
         }
@@ -106,7 +105,7 @@ public final class StaffCommands {
                     .withStyle(ChatFormatting.DARK_GRAY)
                     .append(Msg.t("speakeasy.staff.report_line", r.by(), r.about(),
                             r.reason().isEmpty() ? "-" : r.reason()).withStyle(Style.EMPTY.withColor(ChatFormatting.WHITE)
-                            .withHoverEvent(new HoverEvent.ShowText(hover)))));
+                            .withHoverEvent(Mc.showText(hover)))));
         }
         c.getSource().sendSystemMessage(Msg.t("speakeasy.staff.reports_file", s.reportLog().file().toString()).withStyle(ChatFormatting.GRAY));
         return list.size();
@@ -116,7 +115,7 @@ public final class StaffCommands {
         ServerPlayer target = EntityArgument.getPlayer(c, "player");
         SpeakEasyServer s = SpeakEasyServer.get(c.getSource().getServer());
         s.setPictureMuted(target.getUUID(), mute);
-        s.log().write(c.getSource().getTextName() + (mute ? " stopped " : " allowed ") + target.getPlainTextName() + " posting pictures");
+        s.log().write(c.getSource().getTextName() + (mute ? " stopped " : " allowed ") + Mc.name(target) + " posting pictures");
         c.getSource().sendSuccess(() -> Msg.t(mute ? "speakeasy.staff.muted" : "speakeasy.staff.unmuted", target.getDisplayName()), true);
         return 1;
     }

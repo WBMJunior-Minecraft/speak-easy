@@ -1,5 +1,6 @@
 package io.github.wbmjunior.speakeasy.client;
 
+import io.github.wbmjunior.speakeasy.compat.Mc;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.wbmjunior.speakeasy.SpeakEasy;
 import io.github.wbmjunior.speakeasy.core.media.ImageCleaner;
@@ -19,20 +20,19 @@ import java.util.WeakHashMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import io.github.wbmjunior.speakeasy.compat.McClient;
 import io.github.wbmjunior.speakeasy.compat.Screens;
-import net.minecraft.client.multiplayer.chat.GuiMessage;
+import net.minecraft.client.GuiMessage;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.ARGB;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 
 /** Pictures on the client: posts in chat, downloading and showing them, and sending your own. */
 public final class Pictures {
@@ -76,7 +76,7 @@ public final class Pictures {
         int width, height, total;
         List<Integer> delays = List.of();
         ByteArrayOutputStream buf;
-        Identifier texture;
+        ResourceLocation texture;
         AutoCloseable resources;
         int frames = 1, loopMs;
         /** When the request went out or the last piece came in, to ask again if the server went quiet. */
@@ -117,10 +117,10 @@ public final class Pictures {
         POSTS.computeIfAbsent(p.picture(), k -> new ArrayList<>()).add(post);
         MutableComponent label = Component.translatable("speakeasy.client.picture").withStyle(Style.EMPTY
                 .withColor(ChatFormatting.GRAY).withItalic(true)
-                .withHoverEvent(new HoverEvent.ShowText(Component.translatable("speakeasy.client.picture_hover"))));
+                .withHoverEvent(Mc.showText(Component.translatable("speakeasy.client.picture_hover"))));
         adding = post;
         try {
-            Screens.chat().addServerSystemMessage(Component.empty().append(p.prefix()).append(" ").append(label));
+            Screens.chat().addMessage(Component.empty().append(p.prefix()).append(" ").append(label));
         } finally {
             adding = null;
         }
@@ -152,7 +152,7 @@ public final class Pictures {
 
     private static int entryBottomToMessageY() {
         double spacing = Minecraft.getInstance().options.chatLineSpacing().get();
-        return (int) Math.round(8.0 * (spacing + 1.0) - 4.0 * spacing);
+        return -(int) Math.round(-8.0 * (spacing + 1.0) + 4.0 * spacing);
     }
 
     private static void chunk(Payloads.PictureChunk c) {
@@ -282,7 +282,7 @@ public final class Pictures {
     }
 
     /** Draws one row of a picture in the chat box. Returns true when the mouse is over it. */
-    public static boolean drawRow(GuiGraphicsExtractor g, PictureRow r, int textTop, float opacity, Hover hover) {
+    public static boolean drawRow(GuiGraphics g, PictureRow r, int textTop, float opacity, Hover hover) {
         int entryTop = textTop + entryBottomToMessageY() - r.lineHeight();
         int top = entryTop - r.row() * r.lineHeight();
         int y0 = entryTop, y1 = Math.min(entryTop + r.lineHeight(), top + r.height());
@@ -296,25 +296,25 @@ public final class Pictures {
             float v = frame * pic.height + (y0 - top) * scale;
             int srcH = Math.max(1, Math.round((y1 - y0) * scale));
             McClient.blit(g, pic.texture, 0, y0, 0, v, r.width(), y1 - y0, pic.width, srcH, pic.width, pic.height * pic.frames,
-                    ARGB.color(alpha, 0xFFFFFF));
-            if (r.post().pending) g.fill(0, y0, r.width(), y1, ARGB.color(alpha / 2, 0x000000));
+                    FastColor.ARGB32.color(alpha, 0xFFFFFF));
+            if (r.post().pending) g.fill(0, y0, r.width(), y1, FastColor.ARGB32.color(alpha / 2, 0x000000));
         } else {
-            g.fill(0, y0, r.width(), y1, ARGB.color(alpha / 3, 0x808080));
+            g.fill(0, y0, r.width(), y1, FastColor.ARGB32.color(alpha / 3, 0x808080));
         }
         if (r.row() == 0) {
             Font font = Minecraft.getInstance().font;
             Component note = pic.state == State.GONE ? Component.translatable("speakeasy.client.picture_gone")
                     : r.post().pending ? Component.translatable("speakeasy.client.picture_pending")
                     : pic.state != State.READY ? Component.translatable("speakeasy.client.picture_loading") : null;
-            if (note != null) g.text(font, note, 3, y0 + 1, ARGB.color(alpha, 0xFFFFFF), true);
+            if (note != null) g.drawString(font, note, 3, y0 + 1, FastColor.ARGB32.color(alpha, 0xFFFFFF), true);
         }
         boolean mouseOver = hover != null && hover.over(0, y0, r.width(), y1);
         if (mouseOver) {
-            Minecraft mc = Minecraft.getInstance();
+            McClient.tooltip(Component.translatable("speakeasy.client.picture_click"));
             hovered = r.post();
             hoveredAt = Util.getMillis();
-            hoveredX = mc.mouseHandler.getScaledXPos(mc.getWindow());
-            hoveredY = mc.mouseHandler.getScaledYPos(mc.getWindow());
+            hoveredX = McClient.mouseX();
+            hoveredY = McClient.mouseY();
         }
         return mouseOver;
     }
@@ -335,8 +335,7 @@ public final class Pictures {
      */
     static Post hovered() {
         if (hovered == null || Util.getMillis() - hoveredAt > 2000) return null;
-        Minecraft mc = Minecraft.getInstance();
-        double x = mc.mouseHandler.getScaledXPos(mc.getWindow()), y = mc.mouseHandler.getScaledYPos(mc.getWindow());
+        double x = McClient.mouseX(), y = McClient.mouseY();
         return Math.abs(x - hoveredX) < 0.5 && Math.abs(y - hoveredY) < 0.5 ? hovered : null;
     }
 
@@ -353,7 +352,7 @@ public final class Pictures {
     // ---- sending ----
 
     private static void chat(Component c) {
-        Screens.chat().addClientSystemMessage(c);
+        Screens.chat().addMessage(c);
     }
 
     /** Opens the system file picker, then sends the chosen picture. */

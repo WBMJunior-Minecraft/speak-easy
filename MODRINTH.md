@@ -1,4 +1,5 @@
-<!-- Modrinth listing for Speak Easy. Paste everything below the line into the
+<!-- Modrinth listing for Speak Easy. It covers both 26.x and 1.21.1, so the same text fits
+     the one project once the 1.21.1 jars are up. Paste everything below the line into the
      project's Description; the other fields are listed here for reference.
      Name: Speak Easy
      Slug: speak-easy
@@ -14,7 +15,7 @@
 
 A bigger, friendlier Minecraft chat, with emoji, @mentions, channels and pictures, and safety tools so staff stay in charge.
 
-Minecraft 26.1 to 26.4, on Fabric (needs Fabric API) and NeoForge. Download the file for your Minecraft version and loader.
+Minecraft 1.21.1 and 26.1 to 26.4, on Fabric (needs Fabric API) and NeoForge. On 1.21.1, NeoForge has to be 21.1.60 or newer. Download the file for your Minecraft version and loader.
 
 ## What it adds
 

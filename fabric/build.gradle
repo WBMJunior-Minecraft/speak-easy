@@ -1,40 +1,38 @@
 plugins {
     id 'se.loader-conventions'
-    id 'net.fabricmc.fabric-loom'
+    id 'net.fabricmc.fabric-loom-remap'
 }
-
-// Code that differs between 26.x versions: src/compat for the mod, src/gametestCompat for the client tests.
-apply from: rootProject.file('gradle/compat-dirs.gradle')
 
 dependencies {
     minecraft("com.mojang:minecraft:${minecraft_version}")
-    implementation("net.fabricmc:fabric-loader:${fabric_loader_version}")
-    implementation("net.fabricmc.fabric-api:fabric-api:${fabric_api_version}")
+    mappings(loom.officialMojangMappings())
+    modImplementation("net.fabricmc:fabric-loader:${fabric_loader_version}")
+    modImplementation("net.fabricmc.fabric-api:fabric-api:${fabric_api_version}")
+}
+
+// The client test (common/src/clienttest) lives in its own source set, so it never ships in the mod's jar.
+sourceSets {
+    clienttest {
+        java.srcDir project(':common').file('src/clienttest/java')
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+    }
 }
 
 loom {
+    mods {
+        "${mod_id}" { sourceSet sourceSets.main }
+        "${mod_id}_clienttest" { sourceSet sourceSets.clienttest }
+    }
     runs {
-        client { client(); setConfigName('Fabric Client'); ideConfigGenerated(true); runDir('runs/client') }
-        server { server(); setConfigName('Fabric Server'); ideConfigGenerated(true); runDir('runs/server'); programArg('--nogui') }
-    }
-}
-
-
-fabricApi {
-    configureTests {
-        createSourceSet = true
-        modId = "${mod_id}-test"
-        enableGameTests = false
-        enableClientGameTests = true
-        eula = true
-    }
-}
-
-// The client tests use a few calls that Fabric's test API renamed; see gradle/compat-dirs.gradle for the folder names.
-def testMinor = (project.property('minecraft_version').toString().split('\\.')[1]) as int
-file('src/gametestCompat').eachDir { dir ->
-    def m = dir.name =~ /^(since|before)26_(\d+)$/
-    if (m.matches() && ((m.group(1) == 'since') == (testMinor >= (m.group(2) as int)))) {
-        sourceSets.gametest.java.srcDir(new File(dir, 'java'))
+        client { client(); setConfigName('Fabric Client'); runDir('runs/client') }
+        server { server(); setConfigName('Fabric Server'); runDir('runs/server'); programArg('--nogui') }
+        clientTest {
+            client()
+            setConfigName('Fabric Client Test')
+            runDir('build/run/clientTest')
+            source sourceSets.clienttest
+            vmArg('-Dspeakeasy.clienttest=true')
+        }
     }
 }

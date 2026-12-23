@@ -11,14 +11,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import io.github.wbmjunior.speakeasy.compat.McClient;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.PlayerFaceExtractor;
+import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.PlayerSkin;
-import org.jspecify.annotations.Nullable;
+import net.minecraft.client.resources.PlayerSkin;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Everything Speak Easy adds to the chat box: {@code :shortcode} and {@code @name} suggestions
@@ -112,11 +112,11 @@ public final class ChatExtras {
             Map<String, PlayerInfo> players = new LinkedHashMap<>();
             String me = MentionChat.myName();
             for (PlayerInfo info : MentionChat.online()) {
-                String n = info.getProfile().name();
+                String n = info.getProfile().getName();
                 if (!n.equalsIgnoreCase(me)) players.put(n.toLowerCase(Locale.ROOT), info);
             }
             List<String> names = new ArrayList<>();
-            for (PlayerInfo info : players.values()) names.add(info.getProfile().name());
+            for (PlayerInfo info : players.values()) names.add(info.getProfile().getName());
             for (String n : Mentions.suggest(name, names, MAX_SUGGESTIONS)) {
                 items.add(new Item("@" + n, null, players.get(n.toLowerCase(Locale.ROOT)).getSkin()));
             }
@@ -336,7 +336,7 @@ public final class ChatExtras {
         return SpeakEasyClient.index().group(groupNumber(group));
     }
 
-    public void render(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+    public void render(GuiGraphics g, int mouseX, int mouseY) {
         refresh();
         int right = input.getX() + input.getWidth();
         // The chat box background runs from 2 above the text to 10 below it; the buttons fill that.
@@ -355,7 +355,7 @@ public final class ChatExtras {
             g.fill(picX, buttonY, picX + 12, buttonY + 12, hot ? 0x80FFFFFF : 0x40FFFFFF);
             Emoji frame = SpeakEasyClient.index().byShortcode("frame_with_picture").orElse(null);
             if (frame != null) McClient.sprite(g, EmojiChat.sprite(frame), picX + 1, buttonY + 1, 10, 10);
-            if (hot) g.setTooltipForNextFrame(font, Component.translatable("speakeasy.client.send_picture"), mouseX, mouseY);
+            if (hot) McClient.tooltip(Component.translatable("speakeasy.client.send_picture"));
         }
 
         // channel tabs
@@ -372,8 +372,8 @@ public final class ChatExtras {
                 if (x + w > screenWidth - 2) break;
                 boolean on = c.equals(SpeakEasyClient.focus());
                 g.fill(x, y, x + w, y + ROW, on ? 0xC0306080 : 0x90000000);
-                if (on) g.outline(x, y, w, ROW, 0xFF66AACC);
-                g.text(font, label, x + 3, y + 2, on ? 0xFFFFFFFF : 0xFFAAAAAA, false);
+                if (on) g.renderOutline(x, y, w, ROW, 0xFF66AACC);
+                g.drawString(font, label, x + 3, y + 2, on ? 0xFFFFFFFF : 0xFFAAAAAA, false);
                 tabs.add(new Tab(c, x, y, w));
                 x += w + 2;
             }
@@ -392,8 +392,8 @@ public final class ChatExtras {
                 int y = top + i * ROW;
                 if (at == selected) g.fill(2, y, 2 + w, y + ROW, HILITE);
                 if (item.emoji() != null) McClient.sprite(g, EmojiChat.sprite(item.emoji()), 3, y + 1, 9, 9);
-                else if (item.skin() != null) PlayerFaceExtractor.extractRenderState(g, item.skin(), 3, y + 1, 9);
-                g.text(font, fitted(item), 15, y + 2, at == selected ? 0xFFFFFF55 : 0xFFDDDDDD, false);
+                else if (item.skin() != null) PlayerFaceRenderer.draw(g, item.skin(), 3, y + 1, 9);
+                g.drawString(font, fitted(item), 15, y + 2, at == selected ? 0xFFFFFF55 : 0xFFDDDDDD, false);
             }
             if (scrolls) {
                 // A thin bar at the right edge shows there are more, and where the list is.
@@ -409,7 +409,7 @@ public final class ChatExtras {
             int px = pickerX(), py = pickerY();
             int pw = COLS * CELL + 4;
             g.fill(px, py, px + pw, py + pickerHeight(), BG);
-            g.outline(px, py, pw, pickerHeight(), BORDER);
+            g.renderOutline(px, py, pw, pickerHeight(), BORDER);
             List<Emoji> icons = groupIcons();
             for (int i = 0; i < icons.size(); i++) {
                 int tx = px + 2 + i * 14;
@@ -430,7 +430,7 @@ public final class ChatExtras {
                     McClient.sprite(g, EmojiChat.sprite(list.get(i)), x + 2, y + 2, 10, 10);
                 }
             }
-            if (hover != null) g.setTooltipForNextFrame(font, Component.literal(hover.code() + "  " + hover.label()), mouseX, mouseY);
+            if (hover != null) McClient.tooltip(Component.literal(hover.code() + "  " + hover.label()));
         }
     }
 }

@@ -8,7 +8,7 @@ modId="${mod_id}"
 version="${version}"
 displayName="${mod_name}"
 authors="${mod_author}, ${mod_coauthor}"
-iconFile="assets/speakeasy/icon.png"
+logoFile="assets/speakeasy/icon.png"
 displayURL="https://github.com/WBMJunior-Minecraft/speak-easy"
 description='''${description}'''
 

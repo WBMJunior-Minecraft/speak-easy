@@ -2,6 +2,7 @@ package io.github.wbmjunior.speakeasy.net;
 
 import io.github.wbmjunior.speakeasy.SpeakEasy;
 import io.github.wbmjunior.speakeasy.core.media.Upload;
+import io.netty.buffer.ByteBuf;
 import java.util.List;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -123,15 +124,20 @@ public final class Payloads {
     public record PictureChunk(String picture, int index, int total, int width, int height, List<Integer> delays, byte[] data)
             implements CustomPacketPayload {
         public static final Type<PictureChunk> TYPE = new Type<>(SpeakEasy.id("picture_chunk"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, PictureChunk> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.stringUtf8(64), PictureChunk::picture,
-                ByteBufCodecs.VAR_INT, PictureChunk::index,
-                ByteBufCodecs.VAR_INT, PictureChunk::total,
-                ByteBufCodecs.VAR_INT, PictureChunk::width,
-                ByteBufCodecs.VAR_INT, PictureChunk::height,
-                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(1000)), PictureChunk::delays,
-                ByteBufCodecs.byteArray(DOWNLOAD_CHUNK), PictureChunk::data,
-                PictureChunk::new);
+        private static final StreamCodec<ByteBuf, String> PICTURE = ByteBufCodecs.stringUtf8(64);
+        private static final StreamCodec<ByteBuf, List<Integer>> DELAYS = ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(1000));
+        private static final StreamCodec<ByteBuf, byte[]> DATA = ByteBufCodecs.byteArray(DOWNLOAD_CHUNK);
+        // Written out by hand because StreamCodec.composite takes at most 6 parts in 1.21.1.
+        public static final StreamCodec<RegistryFriendlyByteBuf, PictureChunk> STREAM_CODEC = StreamCodec.of((buf, c) -> {
+            PICTURE.encode(buf, c.picture);
+            buf.writeVarInt(c.index);
+            buf.writeVarInt(c.total);
+            buf.writeVarInt(c.width);
+            buf.writeVarInt(c.height);
+            DELAYS.encode(buf, c.delays);
+            DATA.encode(buf, c.data);
+        }, buf -> new PictureChunk(PICTURE.decode(buf), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
+                DELAYS.decode(buf), DATA.decode(buf)));
 
         @Override public Type<PictureChunk> type() { return TYPE; }
     }

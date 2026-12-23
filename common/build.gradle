@@ -1,4 +1,4 @@
-// Loader-neutral Minecraft code, compiled against vanilla 26.x (Mojang names) through
+// Loader-neutral Minecraft code, compiled against vanilla 1.21.1 (Mojang names) through
 // ModDevGradle's vanilla mode, then compiled again into each loader jar.
 plugins {
     id 'se.java-conventions'
@@ -20,10 +20,19 @@ configurations {
     commonJava { canBeResolved = false; canBeConsumed = true }
     commonResources { canBeResolved = false; canBeConsumed = true }
 }
-// Some game names moved between 26.1 and 26.4, so src/compat holds the classes that use them, once per side
-// of each change: since26_N/ is compiled for 26.N and later, before26_N/ for anything older.
-apply from: rootProject.file('gradle/compat-dirs.gradle')
+// Game calls that differ from 26.x are wrapped in the compat classes, like on the main branch. This branch has one copy.
+sourceSets.main.java.srcDir('src/compat/mc1_21_1/java')
+
+// Minecraft 1.21.1 can't put a sprite in a line of text, so chat draws emoji as letters of a font. This makes that
+// font from the same pictures the emoji picker uses; EmojiFont.java works out the same letters while the game runs.
+def emojiFont = tasks.register('emojiFont', EmojiFontTask) {
+    table = file('src/main/resources/assets/speakeasy/emoji/emoji.tsv')
+    sprites = file('src/main/resources/assets/speakeasy/textures/gui/sprites/emoji')
+    output = layout.buildDirectory.dir('generated/emojiFont')
+}
+
 artifacts {
     sourceSets.main.java.srcDirs.findAll { it.exists() }.each { commonJava it }
     commonResources(sourceSets.main.resources.sourceDirectories.singleFile)
+    commonResources(emojiFont)
 }

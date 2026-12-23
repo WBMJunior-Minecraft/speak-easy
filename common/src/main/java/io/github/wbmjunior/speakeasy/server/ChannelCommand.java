@@ -19,9 +19,7 @@ import io.github.wbmjunior.speakeasy.compat.Mc;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.MessageArgument;
-import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.server.level.ServerPlayer;
@@ -155,8 +153,8 @@ public final class ChannelCommand {
             if (!in) {
                 line.append(" ").append(Msg.t("speakeasy.channel.join_button").withStyle(Style.EMPTY
                         .withColor(ChatFormatting.GREEN)
-                        .withClickEvent(new ClickEvent.RunCommand("/ch join " + ch.name()))
-                        .withHoverEvent(new HoverEvent.ShowText(Component.literal("/ch join " + ch.name())))));
+                        .withClickEvent(Mc.runCommand("/ch join " + ch.name()))
+                        .withHoverEvent(Mc.showText(Component.literal("/ch join " + ch.name())))));
             }
             c.getSource().sendSystemMessage(line);
         }
@@ -165,8 +163,8 @@ public final class ChannelCommand {
 
     private static String owner(SpeakEasyServer s, UUID id) {
         ServerPlayer p = s.server().getPlayerList().getPlayer(id);
-        if (p != null) return p.getPlainTextName();
-        return s.server().services().nameToIdCache().get(id).map(n -> n.name()).orElse("?");
+        if (p != null) return Mc.name(p);
+        return Mc.knownName(s.server(), id).orElse("?");
     }
 
     private static int create(CommandContext<CommandSourceStack> c, boolean invite) throws CommandSyntaxException {
@@ -182,7 +180,7 @@ public final class ChannelCommand {
             }
             return fail(c.getSource(), r, name);
         }
-        s.log().write(p.getPlainTextName() + " made " + (invite ? "invite-only " : "") + "channel #" + name);
+        s.log().write(Mc.name(p) + " made " + (invite ? "invite-only " : "") + "channel #" + name);
         c.getSource().sendSuccess(() -> Msg.t("speakeasy.channel.created", ChatRouter.tag(name)), false);
         s.sendChannels(p);
         return 1;
@@ -250,7 +248,7 @@ public final class ChannelCommand {
         target.sendSystemMessage(Msg.t("speakeasy.channel.invited_you", p.getDisplayName(), ChatRouter.tag(name))
                 .append(" ").append(Msg.t("speakeasy.channel.join_button").withStyle(Style.EMPTY
                         .withColor(ChatFormatting.GREEN)
-                        .withClickEvent(new ClickEvent.RunCommand("/ch join " + name)))));
+                        .withClickEvent(Mc.runCommand("/ch join " + name)))));
         c.getSource().sendSuccess(() -> Msg.t("speakeasy.channel.invited", target.getDisplayName(), ChatRouter.tag(name)), false);
         return 1;
     }
@@ -262,7 +260,7 @@ public final class ChannelCommand {
         String name = name(c);
         ChannelBook.Result r = s.book().kick(p.getUUID(), target.getUUID(), name, s.isStaff(c.getSource()));
         if (!r.ok()) return fail(c.getSource(), r, name);
-        s.log().write(p.getPlainTextName() + " removed " + target.getPlainTextName() + " from #" + name);
+        s.log().write(Mc.name(p) + " removed " + Mc.name(target) + " from #" + name);
         target.sendSystemMessage(Msg.t("speakeasy.channel.kicked_you", ChatRouter.tag(name)).withStyle(ChatFormatting.GRAY));
         c.getSource().sendSuccess(() -> Msg.t("speakeasy.channel.kicked", target.getDisplayName(), ChatRouter.tag(name)), false);
         s.sendChannels(target);
@@ -298,7 +296,7 @@ public final class ChannelCommand {
         List<UUID> members = ch.map(x -> List.copyOf(x.members())).orElse(List.of());
         ChannelBook.Result r = s.book().delete(p.getUUID(), name, s.isStaff(c.getSource()));
         if (!r.ok()) return fail(c.getSource(), r, name);
-        s.log().write(p.getPlainTextName() + " closed channel #" + name);
+        s.log().write(Mc.name(p) + " closed channel #" + name);
         for (UUID id : members) {
             ServerPlayer m = s.server().getPlayerList().getPlayer(id);
             if (m != null && m != p) m.sendSystemMessage(Msg.t("speakeasy.channel.closed_note", ChatRouter.tag(name)).withStyle(ChatFormatting.GRAY));

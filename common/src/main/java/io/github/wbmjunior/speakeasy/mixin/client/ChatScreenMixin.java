@@ -9,8 +9,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -36,13 +34,13 @@ abstract class ChatScreenMixin extends Screen implements ChatExtras.Holder {
     }
 
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
-    private void speakeasy$key(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
-        if (speakeasy$extras != null && speakeasy$extras.keyPressed(event.key(), event.hasShiftDown())) cir.setReturnValue(true);
+    private void speakeasy$key(int key, int scanCode, int modifiers, CallbackInfoReturnable<Boolean> cir) {
+        if (speakeasy$extras != null && speakeasy$extras.keyPressed(key, hasShiftDown())) cir.setReturnValue(true);
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
-    private void speakeasy$click(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
-        if (speakeasy$extras != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT && speakeasy$extras.mouseClicked(event.x(), event.y())) cir.setReturnValue(true);
+    private void speakeasy$click(double x, double y, int button, CallbackInfoReturnable<Boolean> cir) {
+        if (speakeasy$extras != null && button == InputConstants.MOUSE_BUTTON_LEFT && speakeasy$extras.mouseClicked(x, y)) cir.setReturnValue(true);
     }
 
     @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)

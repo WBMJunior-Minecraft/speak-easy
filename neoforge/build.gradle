@@ -3,23 +3,33 @@ plugins {
     id 'net.neoforged.moddev'
 }
 
-// Code that differs between 26.x versions lives in src/compat; see gradle/compat-dirs.gradle.
-apply from: rootProject.file('gradle/compat-dirs.gradle')
+// The client test (common/src/clienttest) lives in its own source set, so it never ships in the mod's jar.
+sourceSets {
+    clienttest {
+        java.srcDir project(':common').file('src/clienttest/java')
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+    }
+}
 
 neoForge {
     version = project.property('neoforge_version')
 
-    runs {
-        client { client(); gameDirectory = project.file('runs/client') }
-        server { server(); programArgument('--nogui'); gameDirectory = project.file('runs/server') }
-        // Headless: runs every registered GameTest and exits non-zero on failure.
-        gameTestServer {
-            type = 'gameTestServer'
-            systemProperty('neoforge.enabledGameTestNamespaces', project.property('mod_id').toString())
-        }
-    }
-
     mods {
         "${mod_id}" { sourceSet(sourceSets.main) }
+        "${mod_id}_clienttest" { sourceSet(sourceSets.clienttest) }
+    }
+
+    runs {
+        configureEach { loadedMods = [mods."${mod_id}"] }
+        client { client(); gameDirectory = project.file('runs/client') }
+        server { server(); programArgument('--nogui'); gameDirectory = project.file('runs/server') }
+        clientTest {
+            client()
+            gameDirectory = project.file('build/run/clientTest')
+            sourceSet = sourceSets.clienttest
+            loadedMods = [mods."${mod_id}", mods."${mod_id}_clienttest"]
+            systemProperty('speakeasy.clienttest', 'true')
+        }
     }
 }

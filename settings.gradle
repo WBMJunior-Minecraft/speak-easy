@@ -9,7 +9,8 @@ pluginManagement {
         maven { name = 'NeoForged'; url = 'https://maven.neoforged.net/releases/' }
     }
     plugins {
-        id 'net.fabricmc.fabric-loom' version '1.19.7'
+        // 1.21.1 is obfuscated, so Fabric needs the remapping version of Loom. 1.17 is the newest that runs on Java 21.
+        id 'net.fabricmc.fabric-loom-remap' version '1.17.21'
         id 'net.neoforged.moddev' version '2.0.150'
     }
 }
@@ -26,7 +27,7 @@ include('core')
 // common: loader-neutral Minecraft code, compiled into both loader jars.
 include('common', 'fabric', 'neoforge')
 
-// Pick the Minecraft version to build with -Pmc=<version>, for example ./gradlew build -Pmc=26.2
+// Pick the Minecraft version to build with -Pmc=<version>, for example ./gradlew build -Pmc=1.21.1. This branch has one; main has the 26.x versions.
 // Each version's dependency versions live in versions/<version>.properties.
 def mc = providers.gradleProperty('mc').getOrElse(providers.gradleProperty('default_mc').get())
 def versionFile = file("versions/${mc}.properties")

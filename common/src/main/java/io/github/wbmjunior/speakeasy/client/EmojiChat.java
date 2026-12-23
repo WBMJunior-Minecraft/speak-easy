@@ -1,20 +1,18 @@
 package io.github.wbmjunior.speakeasy.client;
 
+import io.github.wbmjunior.speakeasy.compat.Mc;
 import io.github.wbmjunior.speakeasy.SpeakEasy;
 import io.github.wbmjunior.speakeasy.core.emoji.Emoji;
 import io.github.wbmjunior.speakeasy.core.emoji.EmojiIndex;
 import io.github.wbmjunior.speakeasy.core.emoji.EmojiText;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.data.AtlasIds;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.contents.PlainTextContents;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.network.chat.contents.objects.AtlasSprite;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Turns emoji in chat into Twemoji pictures: both {@code :shortcodes:} and emoji typed as text.
@@ -24,12 +22,12 @@ import net.minecraft.resources.Identifier;
 public final class EmojiChat {
     private EmojiChat() {}
 
-    public static Identifier sprite(Emoji e) {
+    public static ResourceLocation sprite(Emoji e) {
         return SpeakEasy.id("emoji/" + e.sprite());
     }
 
     public static MutableComponent icon(Emoji e) {
-        return Component.object(new AtlasSprite(AtlasIds.GUI, sprite(e)), Component.literal(e.chars().isEmpty() ? e.code() : e.chars()));
+        return MutableComponent.create(new EmojiContents(e.chars().isEmpty() ? e.code() : e.chars(), EmojiFont.letter(e)));
     }
 
     /** The message with emoji drawn as pictures, or the same object when it has none. */
@@ -76,7 +74,7 @@ public final class EmojiChat {
             switch (p) {
                 case EmojiText.Text t -> pieces.add(Component.literal(t.text()));
                 case EmojiText.Icon icon -> pieces.add(icon(icon.emoji()).withStyle(Style.EMPTY
-                        .withHoverEvent(new HoverEvent.ShowText(Component.literal(icon.emoji().code())))));
+                        .withHoverEvent(Mc.showText(Component.literal(icon.emoji().code())))));
             }
         }
         for (Component piece : pieces) into.append(piece);

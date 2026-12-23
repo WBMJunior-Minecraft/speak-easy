@@ -1,5 +1,6 @@
 package io.github.wbmjunior.speakeasy.server;
 
+import io.github.wbmjunior.speakeasy.compat.Mc;
 import io.github.wbmjunior.speakeasy.SpeakEasy;
 import io.github.wbmjunior.speakeasy.core.Settings;
 import io.github.wbmjunior.speakeasy.core.chat.ChannelBook;
@@ -22,14 +23,12 @@ import java.util.UUID;
 import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 
 /**
  * Pictures: receiving uploads, cleaning them away from the game thread, holding them for staff
@@ -138,7 +137,7 @@ public final class PictureService {
         boolean approved = s.settings().images() != Settings.ImageMode.APPROVAL || s.isStaff(player);
         MediaStore.Entry e;
         try {
-            e = s.media().put(image, player.getUUID(), player.getPlainTextName(), System.currentTimeMillis(), approved);
+            e = s.media().put(image, player.getUUID(), Mc.name(player), System.currentTimeMillis(), approved);
         } catch (IOException ex) {
             SpeakEasy.LOG.warn("Couldn't save a picture", ex);
             reply(player, uploadId, false, Msg.t("speakeasy.picture.save_failed"));
@@ -150,7 +149,7 @@ public final class PictureService {
             return;
         }
         s.addPending(e.id(), new SpeakEasyServer.Pending(player.getUUID(), channel));
-        s.log().write(player.getPlainTextName() + " sent picture " + e.id() + " for approval" + where(channel));
+        s.log().write(Mc.name(player) + " sent picture " + e.id() + " for approval" + where(channel));
         // The poster sees their own picture marked as waiting; staff see it with buttons.
         if (SpeakNet.hasMod(player)) {
             SpeakNet.send(player, new Payloads.PicturePost(e.id(), prefix(player.getDisplayName(), channel), e.width(), e.height(), true));
@@ -184,8 +183,8 @@ public final class PictureService {
 
     private static MutableComponent button(String key, ChatFormatting color, String command) {
         return Msg.t(key).withStyle(Style.EMPTY.withColor(color)
-                .withClickEvent(new ClickEvent.RunCommand(command))
-                .withHoverEvent(new HoverEvent.ShowText(Component.literal(command))));
+                .withClickEvent(Mc.runCommand(command))
+                .withHoverEvent(Mc.showText(Component.literal(command))));
     }
 
     /** Posts an approved picture to everyone, or to a channel's members. */
@@ -206,7 +205,7 @@ public final class PictureService {
         }
         Component fallback = prefix.copy().append(" ").append(Msg.t("speakeasy.picture.fallback").withStyle(Style.EMPTY
                 .withColor(ChatFormatting.GRAY).withItalic(true)
-                .withHoverEvent(new HoverEvent.ShowText(Msg.t("speakeasy.picture.fallback_hover")))));
+                .withHoverEvent(Mc.showText(Msg.t("speakeasy.picture.fallback_hover")))));
         for (ServerPlayer r : to) {
             if (SpeakNet.hasMod(r)) SpeakNet.send(r, new Payloads.PicturePost(e.id(), prefix, e.width(), e.height(), false));
             else r.sendSystemMessage(fallback);

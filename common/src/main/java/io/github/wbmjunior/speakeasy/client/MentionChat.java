@@ -10,13 +10,13 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.client.multiplayer.chat.GuiMessageTag;
+import net.minecraft.client.GuiMessageTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.contents.PlainTextContents;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * {@code @name} mentions in chat: names of players who are online get colored, and a message
@@ -58,7 +58,7 @@ public final class MentionChat {
         if (plain.indexOf('@') < 0) return message;
         String me = myName();
         Set<String> online = new HashSet<>();
-        for (PlayerInfo info : online()) online.add(info.getProfile().name().toLowerCase(Locale.ROOT));
+        for (PlayerInfo info : online()) online.add(info.getProfile().getName().toLowerCase(Locale.ROOT));
         online.add(me.toLowerCase(Locale.ROOT));
         boolean any = false;
         for (Mentions.Span s : Mentions.find(plain)) {
