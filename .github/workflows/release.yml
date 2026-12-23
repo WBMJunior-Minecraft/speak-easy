@@ -26,8 +26,8 @@ jobs:
       mod_id: speakeasy
       mod_name: Speak Easy
       modrinth_project: speak-easy
-      expected_jars: 2
+      expected_jars: 8
       fabric_depends: fabric-api
       neoforge_depends: ""
-      release_footer: "Jars: one for Fabric (needs Fabric API) and one for NeoForge, for Minecraft 26.4. Put it on the server for channels, pictures and staff tools, and on each player's game for emoji, suggestions, @mentions and pictures in chat."
+      release_footer: "Jars: one per Minecraft version (26.1.x, 26.2.x, 26.3.x, 26.4.x) and loader. Fabric needs Fabric API. Put it on the server for channels, pictures and staff tools, and on each player's game for emoji, suggestions, @mentions and pictures in chat."
     secrets: inherit

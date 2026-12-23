@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Speak Easy next to plain Minecraft 26.4, with no GPU (same setup as run-client-xvfb.sh):
+# Speak Easy next to plain Minecraft (26.4 unless a version is given: run-mixed-servers.sh 26.2), with no GPU (same setup as run-client-xvfb.sh):
 #   1. Speak Easy on a plain server without the mod (MixedServersClientTest.onVanillaServer).
-#   2. A plain 26.4 player, "Bob", on a Speak Easy server next to a Speak Easy player. Bob is a
+#   2. A plain player, "Bob", on a Speak Easy server next to a Speak Easy player. Bob is a
 #      real unmodded game on a second virtual screen; this script types for him with xdotool.
 # Needs xvfb, xdotool and imagemagick. Results land in fabric/build/mixed/: the test log, the
 # plain server's log, Bob's log, and a screenshot of Bob's chat (bob-chat.png).
@@ -12,10 +12,10 @@ rm -rf "$out" && mkdir -p "$out"
 if [ -d /usr/lib/jvm/java-25-openjdk-amd64 ]; then export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64; fi
 java=${JAVA_HOME:+$JAVA_HOME/bin/}java
 loom=${GRADLE_USER_HOME:-$HOME/.gradle}/caches/fabric-loom
-mc=26.4
+mc=${1:-26.4}
 
 # Plain Minecraft's jars, from the copies Loom downloaded.
-(cd "$root" && ./gradlew -q -I scripts/plain-classpath.gradle :fabric:printPlainClasspath -PplainClasspathOut="$out/plain-cp.txt")
+(cd "$root" && ./gradlew -q -I scripts/plain-classpath.gradle -Pmc="$mc" :fabric:printPlainClasspath -PplainClasspathOut="$out/plain-cp.txt")
 client_cp="$loom/$mc/minecraft-client.jar:$(cat "$out/plain-cp.txt")"
 asset_index=$(ls "$loom/assets/indexes" | grep "^$mc-" | sed 's/\.json$//' | tail -1)
 
@@ -33,7 +33,7 @@ pids+=($!)
 for _ in $(seq 120); do grep -q 'Done (' "$out/plain-server.log" 2>/dev/null && break; sleep 1; done
 
 # 2. The Speak Easy client tests, told where the plain server is and that Bob is coming.
-(cd "$root" && SE_TEST_VANILLA_SERVER=localhost:25601 SE_TEST_VANILLA_PLAYER=1 bash scripts/run-client-xvfb.sh > "$out/client-test.log" 2>&1) &
+(cd "$root" && SE_TEST_VANILLA_SERVER=localhost:25601 SE_TEST_VANILLA_PLAYER=1 bash scripts/run-client-xvfb.sh -Pmc="$mc" > "$out/client-test.log" 2>&1) &
 test_pid=$!
 wait_for() { for _ in $(seq "${2:-600}"); do grep -q "$1" "$out/client-test.log" 2>/dev/null && return 0; kill -0 "$test_pid" 2>/dev/null || return 1; sleep 1; done; return 1; }
 

@@ -7,8 +7,14 @@ on:
 
 jobs:
   build:
-    name: Tests and jars (Minecraft 26.4)
+    name: Tests and jars (Minecraft ${{ matrix.mc }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ['26.1.2', '26.2', '26.3', '26.4']
+    env:
+      MC: ${{ matrix.mc }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -17,50 +23,68 @@ jobs:
           java-version: 25
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests and jars
-        run: ./gradlew :core:test :fabric:build :neoforge:build --stacktrace
+        run: ./gradlew :core:test :fabric:build :neoforge:build -Pmc=$MC --stacktrace
       - name: Check jars
         run: |
           set -eu
           for loader in fabric neoforge; do
-            jar=$(ls $loader/build/libs/speakeasy-$loader-26.4-*[0-9].jar)
+            jar=$(ls $loader/build/libs/speakeasy-$loader-$MC-*[0-9].jar)
             echo "Checking $jar"
             for f in speakeasy.mixins.json assets/speakeasy/icon.png assets/speakeasy/emoji/emoji.tsv \
                      io/github/wbmjunior/speakeasy/core/chat/Mentions.class; do
               unzip -l "$jar" | grep -q "$f" || { echo "::error::$jar is missing $f"; exit 1; }
             done
           done
-          if unzip -p fabric/build/libs/speakeasy-fabric-26.4-*[0-9].jar fabric.mod.json | grep -q '\${'; then
+          if unzip -p fabric/build/libs/speakeasy-fabric-$MC-*[0-9].jar fabric.mod.json | grep -q '\${'; then
             echo "::error::Unfilled placeholder in fabric.mod.json"; exit 1
           fi
           # NeoForge shows a square mod icon from iconFile; the old logoFile is a banner and is deprecated.
-          if ! unzip -p neoforge/build/libs/speakeasy-neoforge-26.4-*[0-9].jar META-INF/neoforge.mods.toml | grep -q '^iconFile='; then
+          if ! unzip -p neoforge/build/libs/speakeasy-neoforge-$MC-*[0-9].jar META-INF/neoforge.mods.toml | grep -q '^iconFile='; then
             echo "::error::neoforge.mods.toml has no iconFile, so NeoForge's mod list shows no icon"; exit 1
           fi
-          if unzip -p neoforge/build/libs/speakeasy-neoforge-26.4-*[0-9].jar META-INF/neoforge.mods.toml | grep -q '\${'; then
+          if unzip -p neoforge/build/libs/speakeasy-neoforge-$MC-*[0-9].jar META-INF/neoforge.mods.toml | grep -q '\${'; then
             echo "::error::Unfilled placeholder in neoforge.mods.toml"; exit 1
           fi
       - name: Client test in a virtual screen
         run: |
           sudo apt-get update -q
           sudo apt-get install -yq xvfb x11-utils libegl1 libegl-mesa0 libgl1-mesa-dri
-          bash scripts/run-client-xvfb.sh > client-test.log 2>&1 || true
+          bash scripts/run-client-xvfb.sh -Pmc=$MC > client-test.log 2>&1 || true
           if grep -q "Speak Easy client test passed" client-test.log && grep -q "Speak Easy bug hunt tests passed" client-test.log; then
             grep -E "Word filter blocked|Picture loaded again|tests? passed" client-test.log
             echo "Client tests passed"
           else
             tail -n 150 client-test.log
-            echo "::error::The Fabric client test failed"
+            echo "::error::The Fabric client test failed on $MC"
             exit 1
           fi
+      - name: Start a NeoForge server
+        run: |
+          set -u
+          mkdir -p neoforge/runs/server
+          echo "eula=true" > neoforge/runs/server/eula.txt
+          printf 'online-mode=false\n' > neoforge/runs/server/server.properties
+          log=neoforge-server.log
+          timeout 900 ./gradlew :neoforge:runServer -Pmc=$MC --console=plain > "$log" 2>&1 < /dev/null &
+          pid=$!
+          for _ in $(seq 600); do grep -q 'Done (' "$log" && break; kill -0 $pid 2>/dev/null || break; sleep 1; done
+          kill $pid 2>/dev/null || true
+          pkill -f 'runs/server' 2>/dev/null || true
+          if ! grep -q 'Done (' "$log" || ! grep -q 'Speak Easy is ready to talk' "$log" || grep -Eq 'Mixin apply.*failed|InvalidInjectionException' "$log"; then
+            tail -n 150 "$log"
+            echo "::error::The NeoForge server didn't start cleanly with Speak Easy on $MC"
+            exit 1
+          fi
+          echo "NeoForge server started with Speak Easy on $MC"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: client-test-screenshots
+          name: client-test-screenshots-${{ matrix.mc }}
           path: fabric/build/run/clientGameTest/screenshots/
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
-          name: speakeasy-26.4
+          name: speakeasy-${{ matrix.mc }}
           path: |
             fabric/build/libs/*[0-9].jar
             neoforge/build/libs/*[0-9].jar
