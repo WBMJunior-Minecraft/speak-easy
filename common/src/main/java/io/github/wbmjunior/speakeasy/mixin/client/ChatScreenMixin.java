@@ -5,6 +5,7 @@ import io.github.wbmjunior.speakeasy.client.Pictures;
 import io.github.wbmjunior.speakeasy.client.SpeakEasyClient;
 import java.nio.file.Path;
 import java.util.List;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -41,7 +42,7 @@ abstract class ChatScreenMixin extends Screen implements ChatExtras.Holder {
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void speakeasy$click(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
-        if (speakeasy$extras != null && event.button() == 0 && speakeasy$extras.mouseClicked(event.x(), event.y())) cir.setReturnValue(true);
+        if (speakeasy$extras != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT && speakeasy$extras.mouseClicked(event.x(), event.y())) cir.setReturnValue(true);
     }
 
     @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
