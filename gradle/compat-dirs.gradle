@@ -1,0 +1,15 @@
+// Shared by :common, :fabric and :neoforge. Adds src/compat/since26_N/java when building for 26.N or later and
+// src/compat/before26_N/java when building for anything older, so each version-specific class lives in exactly
+// one folder per Minecraft version.
+def minor = (project.property('minecraft_version').toString().split('\\.')[1]) as int
+def compatRoot = project.file('src/compat')
+if (compatRoot.isDirectory()) {
+    compatRoot.eachDir { dir ->
+        def m = dir.name =~ /^(since|before)26_(\d+)$/
+        if (m.matches()) {
+            int n = m.group(2) as int
+            boolean wanted = (m.group(1) == 'since') == (minor >= n)
+            if (wanted) sourceSets.main.java.srcDir(new File(dir, 'java'))
+        }
+    }
+}

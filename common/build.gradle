@@ -27,7 +27,10 @@ configurations {
     commonJava { canBeResolved = false; canBeConsumed = true }
     commonResources { canBeResolved = false; canBeConsumed = true }
 }
+// Some game names moved between 26.1 and 26.4, so src/compat holds the classes that use them, once per side
+// of each change: since26_N/ is compiled for 26.N and later, before26_N/ for anything older.
+apply from: rootProject.file('gradle/compat-dirs.gradle')
 artifacts {
-    commonJava(sourceSets.main.java.sourceDirectories.singleFile)
+    sourceSets.main.java.srcDirs.findAll { it.exists() }.each { commonJava it }
     commonResources(sourceSets.main.resources.sourceDirectories.singleFile)
 }

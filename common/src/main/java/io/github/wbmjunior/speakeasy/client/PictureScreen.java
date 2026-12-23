@@ -1,13 +1,15 @@
 package io.github.wbmjunior.speakeasy.client;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
+import io.github.wbmjunior.speakeasy.compat.CompatScreen;
+import io.github.wbmjunior.speakeasy.compat.McClient;
+import io.github.wbmjunior.speakeasy.compat.Screens;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /** Shows one chat picture large. Any click or Esc goes back to chat. */
-public final class PictureScreen extends Screen {
+public final class PictureScreen extends CompatScreen {
     private final Screen back;
     private final Pictures.Post post;
 
@@ -18,8 +20,7 @@ public final class PictureScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g) {
-        super.extractRenderState(g);
+    protected void draw(GuiGraphicsExtractor g) {
         Pictures.Pic pic = Pictures.pic(post.id);
         int maxW = width - 40, maxH = height - 50;
         double s = Math.min((double) maxW / post.width, (double) maxH / post.height);
@@ -28,7 +29,7 @@ public final class PictureScreen extends Screen {
         int x = (width - w) / 2, y = 30 + (maxH - h) / 2;
         g.text(font, post.prefix, (width - font.width(post.prefix)) / 2, 12, 0xFFFFFFFF, true);
         switch (pic.state) {
-            case READY -> g.blit(GuiPipeline.TEXTURED, pic.texture, x, y, 0, Pictures.frame(pic) * pic.height, w, h,
+            case READY -> McClient.blit(g, pic.texture, x, y, 0, Pictures.frame(pic) * pic.height, w, h,
                     pic.width, pic.height, pic.width, pic.height * pic.frames, 0xFFFFFFFF);
             case GONE -> centered(g, Component.translatable("speakeasy.client.picture_gone"), y + h / 2);
             default -> centered(g, Component.translatable("speakeasy.client.picture_loading"), y + h / 2);
@@ -48,7 +49,7 @@ public final class PictureScreen extends Screen {
 
     @Override
     public void onClose() {
-        minecraft.gui.setScreen(back);
+        Screens.setScreen(back);
     }
 
     @Override

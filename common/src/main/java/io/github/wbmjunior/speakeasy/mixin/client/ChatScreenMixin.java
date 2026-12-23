@@ -5,7 +5,6 @@ import io.github.wbmjunior.speakeasy.client.Pictures;
 import io.github.wbmjunior.speakeasy.client.SpeakEasyClient;
 import java.nio.file.Path;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -22,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Adds the emoji picker, :shortcode suggestions, channel tabs and picture sending to the chat box. */
 @Mixin(ChatScreen.class)
-abstract class ChatScreenMixin extends Screen {
+abstract class ChatScreenMixin extends Screen implements ChatExtras.Holder {
     @Shadow protected EditBox input;
     @Unique private ChatExtras speakeasy$extras;
 
@@ -42,7 +41,7 @@ abstract class ChatScreenMixin extends Screen {
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void speakeasy$click(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
-        if (speakeasy$extras != null && event.isLeftMouse() && speakeasy$extras.mouseClicked(event.x(), event.y())) cir.setReturnValue(true);
+        if (speakeasy$extras != null && event.button() == 0 && speakeasy$extras.mouseClicked(event.x(), event.y())) cir.setReturnValue(true);
     }
 
     @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
@@ -50,12 +49,9 @@ abstract class ChatScreenMixin extends Screen {
         if (speakeasy$extras != null && speakeasy$extras.mouseScrolled(x, y, scrollY)) cir.setReturnValue(true);
     }
 
-    @Inject(method = "extractRenderState", at = @At("TAIL"))
-    private void speakeasy$render(GuiGraphicsExtractor graphics, CallbackInfo ci) {
-        if (speakeasy$extras == null) return;
-        int mx = (int) minecraft.mouseHandler.getScaledXPos(minecraft.getWindow());
-        int my = (int) minecraft.mouseHandler.getScaledYPos(minecraft.getWindow());
-        speakeasy$extras.render(graphics, mx, my);
+    @Override
+    public ChatExtras speakeasy$extras() {
+        return speakeasy$extras;
     }
 
     @Override

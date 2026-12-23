@@ -1,7 +1,6 @@
 package io.github.wbmjunior.speakeasy.server;
 
 import com.mojang.brigadier.CommandDispatcher;
-import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -16,8 +15,8 @@ import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.suggestions.SuggestionContext;
-import net.minecraft.commands.suggestions.SuggestionProviders;
+import io.github.wbmjunior.speakeasy.compat.Mc;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.MessageArgument;
 import net.minecraft.network.chat.ClickEvent;
@@ -50,36 +49,33 @@ public final class ChannelCommand {
         return SpeakEasyServer.get(source.getServer());
     }
 
-    // Minecraft 26.4 only sends the client suggestion types it knows; serverOnly() makes the
-    // client ask the server, which runs these.
-
-    private static UUID who(CommandContext<? extends SuggestionContext> ctx) {
-        return ctx.getSource().entity() instanceof ServerPlayer p ? p.getUUID() : null;
+    private static UUID idOf(Entity e) {
+        return e instanceof ServerPlayer p ? p.getUUID() : null;
     }
 
     /** Channels the player is in. */
-    private static final SuggestionProvider<CommandSourceStack> MINE = SuggestionProviders.serverOnly((server, ctx, b) -> {
-        UUID id = who(ctx);
+    private static final SuggestionProvider<CommandSourceStack> MINE = Mc.serverOnly((server, who, b) -> {
+        UUID id = idOf(who);
         if (id == null) return b.buildFuture();
-        return SuggestionContext.suggest(SpeakEasyServer.get(server).book().channelsOf(id).stream().map(ChannelBook.Channel::name), b);
+        return Mc.suggest(SpeakEasyServer.get(server).book().channelsOf(id).stream().map(ChannelBook.Channel::name), b);
     });
 
     /** Channels the player could join. */
-    private static final SuggestionProvider<CommandSourceStack> VISIBLE = SuggestionProviders.serverOnly((server, ctx, b) -> {
+    private static final SuggestionProvider<CommandSourceStack> VISIBLE = Mc.serverOnly((server, who, b) -> {
         SpeakEasyServer s = SpeakEasyServer.get(server);
-        boolean staff = ctx.getSource().entity() instanceof ServerPlayer p && s.isStaff(p);
-        UUID found = who(ctx);
+        boolean staff = who instanceof ServerPlayer p && s.isStaff(p);
+        UUID found = idOf(who);
         UUID id = found == null ? new UUID(0, 0) : found;
-        return SuggestionContext.suggest(s.book().visibleTo(id, staff).stream()
+        return Mc.suggest(s.book().visibleTo(id, staff).stream()
                 .filter(c -> !c.has(id)).map(ChannelBook.Channel::name), b);
     });
 
-    private static final SuggestionProvider<CommandSourceStack> MINE_OR_ALL = SuggestionProviders.serverOnly((server, ctx, b) -> {
-        UUID id = who(ctx);
+    private static final SuggestionProvider<CommandSourceStack> MINE_OR_ALL = Mc.serverOnly((server, who, b) -> {
+        UUID id = idOf(who);
         List<String> names = new ArrayList<>();
         names.add("all");
         if (id != null) for (ChannelBook.Channel c : SpeakEasyServer.get(server).book().channelsOf(id)) names.add(c.name());
-        return SuggestionContext.suggest(names, b);
+        return Mc.suggest(names, b);
     });
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -87,34 +83,34 @@ public final class ChannelCommand {
                 .executes(ChannelCommand::mine)
                 .then(Commands.literal("list").executes(ChannelCommand::list))
                 .then(Commands.literal("create")
-                        .then(Commands.argument("name", StringArgument.word())
+                        .then(Commands.argument("name", Mc.word())
                                 .executes(c -> create(c, false))
                                 .then(Commands.literal("invite").executes(c -> create(c, true)))))
                 .then(Commands.literal("join")
-                        .then(Commands.argument("name", StringArgument.word()).suggests(VISIBLE).executes(ChannelCommand::join)))
+                        .then(Commands.argument("name", Mc.word()).suggests(VISIBLE).executes(ChannelCommand::join)))
                 .then(Commands.literal("leave")
-                        .then(Commands.argument("name", StringArgument.word()).suggests(MINE).executes(ChannelCommand::leave)))
+                        .then(Commands.argument("name", Mc.word()).suggests(MINE).executes(ChannelCommand::leave)))
                 .then(Commands.literal("talk")
-                        .then(Commands.argument("name", StringArgument.word()).suggests(MINE_OR_ALL).executes(ChannelCommand::talk)))
+                        .then(Commands.argument("name", Mc.word()).suggests(MINE_OR_ALL).executes(ChannelCommand::talk)))
                 .then(Commands.literal("say")
-                        .then(Commands.argument("name", StringArgument.word()).suggests(MINE)
+                        .then(Commands.argument("name", Mc.word()).suggests(MINE)
                                 .then(Commands.argument("message", MessageArgument.message()).executes(ChannelCommand::say))))
                 .then(Commands.literal("invite")
-                        .then(Commands.argument("name", StringArgument.word()).suggests(MINE)
+                        .then(Commands.argument("name", Mc.word()).suggests(MINE)
                                 .then(Commands.argument("player", EntityArgument.player()).executes(ChannelCommand::invite))))
                 .then(Commands.literal("kick")
-                        .then(Commands.argument("name", StringArgument.word()).suggests(MINE)
+                        .then(Commands.argument("name", Mc.word()).suggests(MINE)
                                 .then(Commands.argument("player", EntityArgument.player()).executes(ChannelCommand::kick))))
                 .then(Commands.literal("members")
-                        .then(Commands.argument("name", StringArgument.word()).suggests(MINE).executes(ChannelCommand::members)))
+                        .then(Commands.argument("name", Mc.word()).suggests(MINE).executes(ChannelCommand::members)))
                 .then(Commands.literal("delete")
-                        .then(Commands.argument("name", StringArgument.word()).suggests(MINE).executes(ChannelCommand::delete)));
+                        .then(Commands.argument("name", Mc.word()).suggests(MINE).executes(ChannelCommand::delete)));
         LiteralCommandNode<CommandSourceStack> node = dispatcher.register(root);
         dispatcher.register(Commands.literal("ch").executes(ChannelCommand::mine).redirect(node));
     }
 
     private static String name(CommandContext<CommandSourceStack> c) {
-        return StringArgument.getString(c, "name").toLowerCase(Locale.ROOT);
+        return Mc.string(c, "name").toLowerCase(Locale.ROOT);
     }
 
     private static int fail(CommandSourceStack source, ChannelBook.Result r, String channel) {

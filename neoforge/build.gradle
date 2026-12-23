@@ -3,6 +3,9 @@ plugins {
     id 'net.neoforged.moddev'
 }
 
+// Code that differs between 26.x versions lives in src/compat; see gradle/compat-dirs.gradle.
+apply from: rootProject.file('gradle/compat-dirs.gradle')
+
 neoForge {
     version = project.property('neoforge_version')
 
