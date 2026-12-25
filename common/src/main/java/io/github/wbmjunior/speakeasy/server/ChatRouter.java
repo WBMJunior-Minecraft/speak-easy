@@ -40,7 +40,7 @@ public final class ChatRouter {
      */
     public static boolean onPlainChat(ServerPlayer player, PlayerChatMessage message) {
         SpeakEasyServer s = SpeakEasyServer.get(player.level().getServer());
-        Optional<ChannelBook.Channel> focus = s.book().focusOf(player.getUUID());
+        Optional<ChannelBook.Channel> focus = s.focusOf(player.getUUID());
         String text = message.signedContent();
         if (!check(s, player, text)) return true;
         if (focus.isEmpty()) {

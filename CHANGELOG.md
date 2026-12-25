@@ -13,6 +13,11 @@ Now for every Minecraft 26.x version: 26.1 to 26.1.2, 26.2, 26.3 and 26.4 to 26.
 - Announcing a picture upload no longer sets aside memory for the whole file before any of it arrives.
 - After playing in a Speak Easy world, joining a server without Speak Easy no longer shows the picture button and channel tabs that don't work there.
 - Leaving one server and joining another quickly no longer turns Speak Easy off on the new one.
+- With `channels.enabled=false`, plain chat goes to everyone, `/ch say` and `/ch talk` say that channels are off, and the tabs go away. Before, players who were already in a channel kept talking there.
+- Talking in a channel counts toward Minecraft's own kick for flooding the chat, as plain chat does.
+- Every channel name in the `/ch` line can be clicked, not only the one you're talking in.
+- Players who become staff, or stop being staff, get or lose the picture button right away instead of after rejoining.
+- On NeoForge, a picture still in the chat after a proxy moves you to a server without Speak Easy no longer causes an error.
 - One unreadable character in a channel, mute or settings file no longer loses all channels, resets the server's settings to the defaults, or empties the file at the next save. Unreadable files are now copied aside first, and these files are saved in a way that a crash can't leave half-written.
 
 ## 1.0.0

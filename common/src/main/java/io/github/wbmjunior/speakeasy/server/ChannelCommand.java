@@ -122,13 +122,14 @@ public final class ChannelCommand {
         ServerPlayer p = c.getSource().getPlayerOrException();
         SpeakEasyServer s = s(c.getSource());
         List<ChannelBook.Channel> chans = s.book().channelsOf(p.getUUID());
-        String focus = s.book().focusOf(p.getUUID()).map(ChannelBook.Channel::name).orElse(null);
+        String focus = s.focusOf(p.getUUID()).map(ChannelBook.Channel::name).orElse(null);
         if (chans.isEmpty()) {
             c.getSource().sendSystemMessage(Msg.t("speakeasy.channel.none_yet"));
         } else {
             MutableComponent line = Msg.t("speakeasy.channel.yours");
             for (ChannelBook.Channel ch : chans) {
-                line.append(" ").append(ChatRouter.tag(ch.name()).withStyle(ch.name().equals(focus) ? ChatFormatting.BOLD : ChatFormatting.RESET));
+                MutableComponent tag = ChatRouter.tag(ch.name());
+                line.append(" ").append(ch.name().equals(focus) ? tag.withStyle(ChatFormatting.BOLD) : tag);
             }
             c.getSource().sendSystemMessage(line);
         }
@@ -220,7 +221,7 @@ public final class ChannelCommand {
             s.book().focus(p.getUUID(), null);
             c.getSource().sendSuccess(() -> Msg.t("speakeasy.channel.talking_all"), false);
         } else {
-            ChannelBook.Result r = s.book().focus(p.getUUID(), name);
+            ChannelBook.Result r = s.settings().channelsEnabled() ? s.book().focus(p.getUUID(), name) : ChannelBook.Result.DISABLED;
             if (!r.ok()) return fail(c.getSource(), r, name);
             c.getSource().sendSuccess(() -> Msg.t("speakeasy.channel.talking_in", ChatRouter.tag(name)), false);
         }
@@ -232,6 +233,7 @@ public final class ChannelCommand {
         ServerPlayer p = c.getSource().getPlayerOrException();
         SpeakEasyServer s = s(c.getSource());
         String name = name(c);
+        if (!s.settings().channelsEnabled()) return fail(c.getSource(), ChannelBook.Result.DISABLED, name);
         Optional<ChannelBook.Channel> ch = s.book().get(name);
         if (ch.isEmpty()) return fail(c.getSource(), ChannelBook.Result.NO_SUCH_CHANNEL, name);
         if (!ch.get().has(p.getUUID())) return fail(c.getSource(), ChannelBook.Result.NOT_IN, name);

@@ -92,7 +92,7 @@ public final class PictureService {
                     reply(player, chunk.id(), false, Msg.t("speakeasy.picture.too_fast"));
                     return;
                 }
-                String channel = s.book().focusOf(player.getUUID()).map(ChannelBook.Channel::name).orElse("");
+                String channel = s.focusOf(player.getUUID()).map(ChannelBook.Channel::name).orElse("");
                 byte[] bytes = u.bytes();
                 Settings set = s.settings();
                 ImageCleaner.Limits limits = new ImageCleaner.Limits(512, set.maxGifFrames(), 4_000_000L);
