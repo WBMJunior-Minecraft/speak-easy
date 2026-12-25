@@ -19,6 +19,8 @@ First version for Minecraft 1.21.1, on Fabric and NeoForge (21.1.60 or newer). I
 - Players who become staff, or stop being staff, get or lose the picture button right away instead of after rejoining.
 - On NeoForge, a picture still in the chat after a proxy moves you to a server without Speak Easy no longer causes an error.
 - On Linux computers with no file picker (zenity or kdialog), the picture button now says so and suggests dropping the file on the window. Before, it did nothing.
+- Players muted with Server Utility Commands can't talk in channels or post pictures either, and someone vanished with it looks offline in `/ch members`. On Fabric, other mods that stop chat through Fabric's own chat event can stop channel chat and pictures too.
+- Leaving a channel, or having it closed, while your picture is still being sent no longer posts that picture to everyone.
 - One unreadable character in a channel, mute or settings file no longer loses all channels, resets the server's settings to the defaults, or empties the file at the next save. Unreadable files are now copied aside first, and these files are saved in a way that a crash can't leave half-written.
 
 ## 1.0.0

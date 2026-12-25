@@ -118,6 +118,7 @@ final class BugHuntClientTest {
         part("channels off", BugHuntClientTest::channelsTurnedOff);
         part("channel line", BugHuntClientTest::channelNamesCanBeClicked);
         part("new operator", BugHuntClientTest::operatorsGetPicturesAtOnce);
+        part("muted elsewhere", BugHuntClientTest::mutedByAnotherMod);
         if (noFilePicker()) part("file picker", BugHuntClientTest::missingFilePickerIsExplained);
         leaveWorld();
         check(FAILED.isEmpty(), String.join("; ", FAILED));
@@ -170,6 +171,31 @@ final class BugHuntClientTest {
             server(s -> s.getPlayerList().deop(s.getPlayerList().getPlayers().getFirst().getGameProfile()));
         }
         waitFor("pictures to turn off for a former operator", 100, mc -> !SpeakEasyClient.pictures());
+    }
+
+    /** A player muted by Server Utility Commands can't talk in a channel or post pictures either. */
+    private static void mutedByAnotherMod() {
+        command("ch talk flood");
+        waitFor("the channel", 100, mc -> "flood".equals(SpeakEasyClient.focus()));
+        waitFor("pictures to turn on", 100, mc -> SpeakEasyClient.pictures());
+        var muted = net.wbmjunior.serverutilitycommands.moderation.Mutes.MUTED;
+        java.util.UUID me = onServer(s -> s.getPlayerList().getPlayers().getFirst().getUUID());
+        server(s -> muted.add(me));
+        try {
+            chat("typed while muted");
+            command("ch say flood said while muted");
+            waitTicks(20);
+            java.util.List<String> said = onServer(s -> SpeakEasyServer.get(s).recentMessages(me));
+            check(said.stream().noneMatch(m -> m.contains("while muted")), "a muted player still talked in a channel: " + said);
+            check(onClient(mc -> said(mc, "You're muted (test)")), "the muted player wasn't told why");
+            waitFor("the picture button to go away", 100, mc -> !SpeakEasyClient.pictures());
+        } finally {
+            server(s -> muted.remove(me));
+        }
+        chat("typed after the mute");
+        waitTicks(20);
+        check(onServer(s -> SpeakEasyServer.get(s).recentMessages(me)).contains("#flood: typed after the mute"), "chat didn't come back after the mute");
+        waitFor("the picture button to come back", 100, mc -> SpeakEasyClient.pictures());
     }
 
     /** On a computer without a file picker (some Linux setups), the picture button says so instead of doing nothing. */
