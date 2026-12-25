@@ -119,6 +119,7 @@ final class BugHuntClientTest {
         part("channel line", BugHuntClientTest::channelNamesCanBeClicked);
         part("new operator", BugHuntClientTest::operatorsGetPicturesAtOnce);
         part("muted elsewhere", BugHuntClientTest::mutedByAnotherMod);
+        part("picture for a channel you left", BugHuntClientTest::channelPictureStaysThere);
         if (noFilePicker()) part("file picker", BugHuntClientTest::missingFilePickerIsExplained);
         leaveWorld();
         check(FAILED.isEmpty(), String.join("; ", FAILED));
@@ -196,6 +197,26 @@ final class BugHuntClientTest {
         waitTicks(20);
         check(onServer(s -> SpeakEasyServer.get(s).recentMessages(me)).contains("#flood: typed after the mute"), "chat didn't come back after the mute");
         waitFor("the picture button to come back", 100, mc -> SpeakEasyClient.pictures());
+    }
+
+    /** A picture sent to a channel must not go to everyone when its sender leaves the channel before it's ready. */
+    private static void channelPictureStaysThere() {
+        command("ch talk flood");
+        waitFor("the channel", 100, mc -> "flood".equals(SpeakEasyClient.focus()));
+        waitFor("pictures to turn on", 100, mc -> SpeakEasyClient.pictures());
+        PictureService.slowCleaningForTest(1500);
+        try {
+            Path file = picture(40, 30, 0x24A148);
+            client(mc -> Pictures.send(file));
+            waitForServer("the picture to arrive", 200, s -> PictureService.cleaningForTest() > 0);
+            command("ch leave flood");
+            waitForServer("the picture to be ready", 200, s -> PictureService.cleaningForTest() == 0);
+            waitTicks(10);
+            java.util.List<String> said = onServer(s -> SpeakEasyServer.get(s).recentMessages(s.getPlayerList().getPlayers().getFirst().getUUID()));
+            check(said.stream().noneMatch(m -> m.startsWith("chat: [picture")), "a picture meant for a channel went to everyone: " + said);
+        } finally {
+            PictureService.slowCleaningForTest(0);
+        }
     }
 
     /** On a computer without a file picker (some Linux setups), the picture button says so instead of doing nothing. */
