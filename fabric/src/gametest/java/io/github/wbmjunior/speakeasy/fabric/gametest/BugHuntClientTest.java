@@ -97,6 +97,39 @@ public class BugHuntClientTest implements FabricClientGameTest {
                 context.waitTicks(10);
                 soft(context.computeOnClient(c -> "other".equals(SpeakEasyClient.focus())), "the channel tabs didn't come back");
 
+                // A player muted by Server Utility Commands can't talk in a channel or post pictures either.
+                var muted = net.wbmjunior.serverutilitycommands.moderation.Mutes.MUTED;
+                context.runOnClient(c -> c.getConnection().sendCommand("ch talk flood"));
+                context.waitFor(c -> "flood".equals(SpeakEasyClient.focus()), 100);
+                context.waitTicks(200); // out of the chat rate limit
+                server.runOnServer(s -> muted.add(first(s).getUUID()));
+                context.runOnClient(c -> c.getConnection().sendChat("typed while muted"));
+                context.runOnClient(c -> c.getConnection().sendCommand("ch say flood said while muted"));
+                context.waitTicks(30);
+                List<String> whileMuted = server.computeOnServer(s -> SpeakEasyServer.get(s).recentMessages(first(s).getUUID()));
+                soft(whileMuted.stream().noneMatch(m -> m.contains("while muted")), "a muted player still talked in a channel: " + whileMuted);
+                soft(context.computeOnClient(c -> line("You're muted (test)") != null), "the muted player wasn't told why");
+                soft(!context.computeOnClient(c -> SpeakEasyClient.pictures()), "a muted player could still post pictures");
+                server.runOnServer(s -> muted.clear());
+                context.waitTicks(30);
+                context.runOnClient(c -> c.getConnection().sendChat("typed after the mute"));
+                context.waitTicks(20);
+                soft(server.computeOnServer(s -> SpeakEasyServer.get(s).recentMessages(first(s).getUUID())).contains("#flood: typed after the mute"),
+                        "chat didn't come back after the mute");
+                soft(context.computeOnClient(c -> SpeakEasyClient.pictures()), "the picture button didn't come back after the mute");
+
+                // A picture sent to a channel must not go to everyone when its sender leaves the channel before it's ready.
+                PictureService.slowCleaningForTest(1500);
+                Path early = picture();
+                context.runOnClient(c -> Pictures.send(early));
+                ServerWait.until(context, server, s -> PictureService.cleaningForTest() > 0, 200);
+                context.runOnClient(c -> c.getConnection().sendCommand("ch leave flood"));
+                ServerWait.until(context, server, s -> PictureService.cleaningForTest() == 0, 200);
+                context.waitTicks(10);
+                PictureService.slowCleaningForTest(0);
+                List<String> afterLeaving = server.computeOnServer(s -> SpeakEasyServer.get(s).recentMessages(first(s).getUUID()));
+                soft(afterLeaving.stream().noneMatch(m -> m.startsWith("chat: [picture")), "a picture meant for a channel went to everyone: " + afterLeaving);
+
                 // Becoming (or no longer being) staff changes what you can post without rejoining.
                 server.runOnServer(s -> SpeakEasyServer.override(settings("images.who_can_post", "staff")));
                 context.waitFor(c -> !SpeakEasyClient.pictures(), 100);
@@ -134,16 +167,22 @@ public class BugHuntClientTest implements FabricClientGameTest {
         throw new AssertionError("no count in " + throttler.getClass());
     }
 
-    /** Whether the player's /ch line has something to click on this channel's name. */
-    private static boolean clickable(String name) throws ReflectiveOperationException {
+    /** The newest line in the player's chat that starts like this, or null. */
+    private static net.minecraft.network.chat.Component line(String start) throws ReflectiveOperationException {
         var chat = io.github.wbmjunior.speakeasy.compat.Screens.chat();
         var messages = net.minecraft.client.gui.components.ChatComponent.class.getDeclaredField("allMessages");
         messages.setAccessible(true);
         for (Object message : (List<?>) messages.get(chat)) {
             var content = message.getClass().getMethod("content");
-            if (content.invoke(message) instanceof net.minecraft.network.chat.Component line && line.getString().startsWith("Your channels")) return clickable(line, name);
+            if (content.invoke(message) instanceof net.minecraft.network.chat.Component line && line.getString().startsWith(start)) return line;
         }
-        return false;
+        return null;
+    }
+
+    /** Whether the player's /ch line has something to click on this channel's name. */
+    private static boolean clickable(String name) throws ReflectiveOperationException {
+        var line = line("Your channels");
+        return line != null && clickable(line, name);
     }
 
     /** Walks the parts by hand, as the ready-made ways to do that differ between 26.x versions. */

@@ -142,7 +142,7 @@ public final class SpeakEasyServer {
     }
 
     public boolean canPostPictures(ServerPlayer player) {
-        if (pictureMuted.contains(player.getUUID())) return false;
+        if (isPictureMuted(player)) return false;
         return switch (settings.images()) {
             case OFF -> false;
             case STAFF -> isStaff(player);
@@ -228,8 +228,9 @@ public final class SpeakEasyServer {
         return reportLog;
     }
 
-    public boolean isPictureMuted(UUID player) {
-        return pictureMuted.contains(player);
+    /** Muted in Speak Easy, or muted altogether by a mod that does that. */
+    public boolean isPictureMuted(ServerPlayer player) {
+        return pictureMuted.contains(player.getUUID()) || OtherMods.isMuted(player);
     }
 
     public void setPictureMuted(UUID player, boolean muted) {

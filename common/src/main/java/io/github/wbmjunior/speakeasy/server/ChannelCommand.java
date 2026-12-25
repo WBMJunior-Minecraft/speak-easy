@@ -195,7 +195,7 @@ public final class ChannelCommand {
         String name = name(c);
         ChannelBook.Result r = s.book().join(p.getUUID(), name, s.isStaff(c.getSource()), s.rules());
         if (!r.ok()) return fail(c.getSource(), r, name);
-        announce(s, name, Msg.t("speakeasy.channel.joined_note", p.getDisplayName(), ChatRouter.tag(name)), p.getUUID());
+        announce(s, name, Msg.t("speakeasy.channel.joined_note", p.getDisplayName(), ChatRouter.tag(name)), p);
         c.getSource().sendSuccess(() -> Msg.t("speakeasy.channel.joined", ChatRouter.tag(name), name), false);
         s.sendChannels(p);
         return 1;
@@ -207,7 +207,7 @@ public final class ChannelCommand {
         String name = name(c);
         ChannelBook.Result r = s.book().leave(p.getUUID(), name);
         if (!r.ok()) return fail(c.getSource(), r, name);
-        announce(s, name, Msg.t("speakeasy.channel.left_note", p.getDisplayName(), ChatRouter.tag(name)), null);
+        announce(s, name, Msg.t("speakeasy.channel.left_note", p.getDisplayName(), ChatRouter.tag(name)), p);
         c.getSource().sendSuccess(() -> Msg.t("speakeasy.channel.left", ChatRouter.tag(name)), false);
         s.sendChannels(p);
         return 1;
@@ -284,6 +284,7 @@ public final class ChannelCommand {
             line.append(first ? " " : ", ");
             first = false;
             ServerPlayer m = s.server().getPlayerList().getPlayer(id);
+            if (m != null && OtherMods.hides(m, p)) m = null; // gray, like someone who logged out
             MutableComponent n = Component.literal(owner(s, id)).withStyle(m != null ? ChatFormatting.WHITE : ChatFormatting.DARK_GRAY);
             if (id.equals(ch.get().owner())) n.append(Msg.t("speakeasy.channel.owner_mark").withStyle(ChatFormatting.GOLD));
             line.append(n);
@@ -311,12 +312,12 @@ public final class ChannelCommand {
     }
 
     /** A gray note to everyone online in the channel except {@code skip}. */
-    private static void announce(SpeakEasyServer s, String channel, Component note, UUID skip) {
+    /** Tells a channel's members what a player did, except the player, and anyone they are vanished for. */
+    private static void announce(SpeakEasyServer s, String channel, Component note, ServerPlayer about) {
         s.book().get(channel).ifPresent(ch -> {
             for (UUID id : ch.members()) {
-                if (id.equals(skip)) continue;
                 ServerPlayer m = s.server().getPlayerList().getPlayer(id);
-                if (m != null) m.sendSystemMessage(note.copy().withStyle(ChatFormatting.GRAY));
+                if (m != null && m != about && !OtherMods.hides(about, m)) m.sendSystemMessage(note.copy().withStyle(ChatFormatting.GRAY));
             }
         });
     }
