@@ -51,6 +51,7 @@ The word list is `config/speakeasy-words.txt`. Channels, pictures, pictures wait
 - Players without Speak Easy can still join a server that has it. They see channel messages as normal chat and see "[sent a picture]" for pictures.
 - On the server, Speak Easy adds channels, pictures and the staff tools. On a player's game, it adds emoji, suggestions, @mentions and pictures in chat. Emoji and @mentions also work on servers without the mod.
 - The settings and world files are the same as on 26.x, so a 1.21.1 server that moves to 26.x keeps its channels, pictures and mutes.
+- Next to Server Utility Commands, players muted with `/mute` can't talk in channels or post pictures, and vanished players look offline in `/ch members`.
 
 ## Building
 
