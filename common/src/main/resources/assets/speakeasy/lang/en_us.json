@@ -83,6 +83,7 @@
   "speakeasy.client.mentions_you": "Mentions you",
   "speakeasy.client.picture_gone": "Picture removed",
   "speakeasy.client.viewer": "Picture",
+  "speakeasy.client.no_picker": "This computer has no file picker for the game to open. Install zenity or kdialog, or drag a picture onto the game window.",
   "speakeasy.client.cant_send": "This server doesn't take pictures from you right now.",
   "speakeasy.client.too_big": "That picture is too big. The limit here is %s KB.",
   "speakeasy.client.not_picture": "That file isn't a PNG, JPEG or GIF.",

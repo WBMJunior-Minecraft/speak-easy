@@ -93,5 +93,142 @@ final class BugHuntClientTest {
         check(onClient(mc -> SpeakEasyClient.serverHasMod() && SpeakEasyClient.pictures()),
                 "a late signal from leaving the last world turned Speak Easy off in this one");
         leaveWorld();
+        secondHunt();
+    }
+
+    private static final java.util.List<String> FAILED = new java.util.ArrayList<>();
+
+    /** Runs one part; a failure is noted and the next part still runs. */
+    private static void part(String name, Runnable test) {
+        try {
+            test.run();
+        } catch (AssertionError e) {
+            LOG.error("SE CLIENTTEST failed: {}", name, e);
+            FAILED.add(name + ": " + e.getMessage());
+        } finally {
+            server(s -> SpeakEasyServer.override(null));
+            waitTicks(5);
+        }
+    }
+
+    /** Bugs found on 1.21.1 itself. */
+    private static void secondHunt() {
+        createWorld(false);
+        part("spam", BugHuntClientTest::channelChatCountsAsChat);
+        part("channels off", BugHuntClientTest::channelsTurnedOff);
+        part("channel line", BugHuntClientTest::channelNamesCanBeClicked);
+        part("new operator", BugHuntClientTest::operatorsGetPicturesAtOnce);
+        if (noFilePicker()) part("file picker", BugHuntClientTest::missingFilePickerIsExplained);
+        leaveWorld();
+        check(FAILED.isEmpty(), String.join("; ", FAILED));
+    }
+
+    /** Vanilla kicks a player who floods the chat. Talking in a channel has to count as chatting too. */
+    private static void channelChatCountsAsChat() {
+        command("ch create flood");
+        waitFor("the channel", 100, mc -> "flood".equals(SpeakEasyClient.focus()));
+        int before = spam();
+        for (int i = 0; i < 5; i++) chat("in the channel " + i);
+        waitTicks(5);
+        check(spam() - before >= 60, "five messages to a channel didn't count toward vanilla's spam limit (" + before + " to " + spam() + ")");
+    }
+
+    /** Turning channels off sends plain chat to everyone again, and takes the tabs away. */
+    private static void channelsTurnedOff() {
+        server(s -> SpeakEasyServer.override(settings("channels.enabled", "false")));
+        waitTicks(10);
+        chat("after channels were turned off");
+        command("ch say flood through the command");
+        waitTicks(20);
+        java.util.List<String> said = onServer(s -> SpeakEasyServer.get(s).recentMessages(s.getPlayerList().getPlayers().getFirst().getUUID()));
+        check(said.contains("chat: after channels were turned off"), "plain chat still went to a channel: " + said);
+        check(!said.contains("#flood: through the command"), "/ch say still worked");
+        check(onClient(mc -> SpeakEasyClient.channels().isEmpty() && SpeakEasyClient.focus().isEmpty()), "the channel tabs are still there");
+        server(s -> SpeakEasyServer.override(null));
+        waitFor("the channel tabs to come back", 100, mc -> "flood".equals(SpeakEasyClient.focus()));
+    }
+
+    /** Every channel name in the /ch line can be clicked, not only the one you talk in. */
+    private static void channelNamesCanBeClicked() {
+        command("ch create other");
+        waitFor("the second channel", 100, mc -> "other".equals(SpeakEasyClient.focus()));
+        command("ch");
+        waitTicks(10);
+        for (String name : new String[] {"[#flood]", "[#other]"}) {
+            check(onClient(mc -> clickable(mc, "Your channels", name)), name + " can't be clicked");
+        }
+    }
+
+    /** Becoming (or no longer being) staff changes what you can post without rejoining. */
+    private static void operatorsGetPicturesAtOnce() {
+        server(s -> SpeakEasyServer.override(settings("images.who_can_post", "staff")));
+        waitFor("pictures to turn off", 100, mc -> !SpeakEasyClient.pictures());
+        server(s -> s.getPlayerList().op(s.getPlayerList().getPlayers().getFirst().getGameProfile()));
+        try {
+            waitFor("pictures to turn on for a new operator", 100, mc -> SpeakEasyClient.pictures());
+        } finally {
+            server(s -> s.getPlayerList().deop(s.getPlayerList().getPlayers().getFirst().getGameProfile()));
+        }
+        waitFor("pictures to turn off for a former operator", 100, mc -> !SpeakEasyClient.pictures());
+    }
+
+    /** On a computer without a file picker (some Linux setups), the picture button says so instead of doing nothing. */
+    private static void missingFilePickerIsExplained() {
+        waitFor("pictures to turn on", 100, mc -> SpeakEasyClient.pictures());
+        client(mc -> Pictures.chooseAndSend());
+        waitFor("word that there is no file picker", 200, mc -> said(mc, "file picker"));
+    }
+
+    private static Settings settings(String key, String value) {
+        java.util.Properties p = new java.util.Properties();
+        p.setProperty(key, value);
+        return Settings.read(p).settings();
+    }
+
+    private static boolean noFilePicker() {
+        if (!System.getProperty("os.name").equals("Linux")) return false;
+        try {
+            Process which = new ProcessBuilder("sh", "-c", "command -v zenity || command -v kdialog || command -v yad || command -v qarma || command -v matedialog || command -v shellementary || python3 -c 'import tkinter' || python2 -c 'import tkinter'").start();
+            return which.waitFor() != 0;
+        } catch (java.io.IOException | InterruptedException e) {
+            return false;
+        }
+    }
+
+    /** Vanilla's count toward its spam kick, which goes up by 20 for each message and down by one each tick. */
+    private static int spam() {
+        return onServer(s -> {
+            try {
+                var f = net.minecraft.server.network.ServerGamePacketListenerImpl.class.getDeclaredField("chatSpamTickCount");
+                f.setAccessible(true);
+                return f.getInt(s.getPlayerList().getPlayers().getFirst().connection);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private static java.util.List<net.minecraft.network.chat.Component> messages(net.minecraft.client.Minecraft mc) {
+        try {
+            var f = net.minecraft.client.gui.components.ChatComponent.class.getDeclaredField("allMessages");
+            f.setAccessible(true);
+            return ((java.util.List<net.minecraft.client.GuiMessage>) f.get(mc.gui.getChat())).stream().map(net.minecraft.client.GuiMessage::content).toList();
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    private static boolean said(net.minecraft.client.Minecraft mc, String part) {
+        return messages(mc).stream().anyMatch(m -> m.getString().contains(part));
+    }
+
+    private static boolean clickable(net.minecraft.client.Minecraft mc, String line, String part) {
+        for (var m : messages(mc)) {
+            if (!m.getString().startsWith(line)) continue;
+            return m.visit((style, text) -> text.contains(part) && style.getClickEvent() != null ? java.util.Optional.of(true) : java.util.Optional.<Boolean>empty(),
+                    net.minecraft.network.chat.Style.EMPTY).isPresent();
+        }
+        return false;
     }
 }

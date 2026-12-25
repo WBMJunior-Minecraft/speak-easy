@@ -73,10 +73,13 @@ public final class TestGame {
                 Minecraft.getInstance().stop();
                 return;
             }
-            ChatClientTest.run();
-            LOG.info("SE CLIENTTEST chat passed");
-            PresetsClientTest.run();
-            LOG.info("SE CLIENTTEST presets passed");
+            // SE_TEST_ONLY=hunt skips the first two while working on a bug.
+            if (!"hunt".equals(System.getenv("SE_TEST_ONLY"))) {
+                ChatClientTest.run();
+                LOG.info("SE CLIENTTEST chat passed");
+                PresetsClientTest.run();
+                LOG.info("SE CLIENTTEST presets passed");
+            }
             BugHuntClientTest.run();
             LOG.info("SE CLIENTTEST bug hunt passed");
             LOG.info("SE CLIENTTEST PASSED");
