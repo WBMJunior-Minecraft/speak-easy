@@ -22,10 +22,12 @@ import java.util.UUID;
 import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.PlayerChatMessage;
 import net.minecraft.network.chat.Style;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -58,7 +60,7 @@ public final class PictureService {
     public static void onUploadStart(ServerPlayer player, Payloads.UploadStart start) {
         SpeakEasyServer s = SpeakEasyServer.get(player.level().getServer());
         if (!s.canPostPictures(player)) {
-            reply(player, start.id(), false, Msg.t(s.isPictureMuted(player.getUUID()) ? "speakeasy.picture.muted" : "speakeasy.picture.not_allowed"));
+            reply(player, start.id(), false, Msg.t(s.isPictureMuted(player) ? "speakeasy.picture.muted" : "speakeasy.picture.not_allowed"));
             return;
         }
         if (CLEANING.contains(player.getUUID())) {
@@ -92,7 +94,7 @@ public final class PictureService {
                     reply(player, chunk.id(), false, Msg.t("speakeasy.picture.too_fast"));
                     return;
                 }
-                String channel = s.book().focusOf(player.getUUID()).map(ChannelBook.Channel::name).orElse("");
+                String channel = s.focusOf(player.getUUID()).map(ChannelBook.Channel::name).orElse("");
                 byte[] bytes = u.bytes();
                 Settings set = s.settings();
                 ImageCleaner.Limits limits = new ImageCleaner.Limits(512, set.maxGifFrames(), 4_000_000L);
@@ -134,7 +136,19 @@ public final class PictureService {
     }
 
     private static void finish(SpeakEasyServer s, ServerPlayer player, int uploadId, CleanImage image, String channel) {
-        if (!channel.isEmpty() && s.book().get(channel).map(c -> !c.has(player.getUUID())).orElse(true)) channel = "";
+        // They left the channel, or were muted, while the picture was being cleaned. It was meant for that channel, so not for everyone.
+        if (!channel.isEmpty() && s.book().get(channel).map(c -> !c.has(player.getUUID())).orElse(true)) {
+            reply(player, uploadId, false, Msg.t("speakeasy.channel.result.not_in", channel));
+            return;
+        }
+        if (!s.canPostPictures(player)) {
+            reply(player, uploadId, false, Msg.t(s.isPictureMuted(player) ? "speakeasy.picture.muted" : "speakeasy.picture.not_allowed"));
+            return;
+        }
+        if (OtherMods.stopsChat(PlayerChatMessage.unsigned(player.getUUID(), "[picture]"), player, ChatType.bind(ChatType.CHAT, player))) {
+            reply(player, uploadId, false, Msg.t("speakeasy.picture.not_allowed"));
+            return;
+        }
         boolean approved = s.settings().images() != Settings.ImageMode.APPROVAL || s.isStaff(player);
         MediaStore.Entry e;
         try {

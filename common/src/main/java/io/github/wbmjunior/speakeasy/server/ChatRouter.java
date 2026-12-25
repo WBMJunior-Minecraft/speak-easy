@@ -40,7 +40,7 @@ public final class ChatRouter {
      */
     public static boolean onPlainChat(ServerPlayer player, PlayerChatMessage message) {
         SpeakEasyServer s = SpeakEasyServer.get(player.level().getServer());
-        Optional<ChannelBook.Channel> focus = s.book().focusOf(player.getUUID());
+        Optional<ChannelBook.Channel> focus = s.focusOf(player.getUUID());
         String text = message.signedContent();
         if (!check(s, player, text)) return true;
         if (focus.isEmpty()) {
@@ -96,6 +96,7 @@ public final class ChatRouter {
     /** Sends a signed message to everyone in a channel who is online. */
     public static void sendToChannel(SpeakEasyServer s, ServerPlayer sender, ChannelBook.Channel channel, PlayerChatMessage message) {
         ChatType.Bound type = ChatType.bind(CHANNEL, sender).withTargetName(tag(channel.name()));
+        if (OtherMods.stopsChat(message, sender, type)) return;
         OutgoingChatMessage tracked = OutgoingChatMessage.create(message);
         PlayerList players = s.server().getPlayerList();
         List<ServerPlayer> receivers = new ArrayList<>();
