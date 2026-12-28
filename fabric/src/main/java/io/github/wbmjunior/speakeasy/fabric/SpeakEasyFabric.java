@@ -4,12 +4,14 @@ import io.github.wbmjunior.speakeasy.SpeakEasy;
 import io.github.wbmjunior.speakeasy.net.Payloads;
 import io.github.wbmjunior.speakeasy.net.SpeakNet;
 import io.github.wbmjunior.speakeasy.server.ChannelCommand;
+import io.github.wbmjunior.speakeasy.server.OtherMods;
 import io.github.wbmjunior.speakeasy.server.SpeakEasyServer;
 import io.github.wbmjunior.speakeasy.server.StaffCommands;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -49,6 +51,7 @@ public class SpeakEasyFabric implements ModInitializer {
             }
         });
 
+        OtherMods.setChatEvent((message, sender, type) -> ServerMessageEvents.ALLOW_CHAT_MESSAGE.invoker().allowChatMessage(message, sender, type));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> SpeakEasyServer.onJoin(handler.player));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> SpeakEasyServer.onLeave(handler.player));
         ServerTickEvents.END_SERVER_TICK.register(SpeakEasyServer::onTick);

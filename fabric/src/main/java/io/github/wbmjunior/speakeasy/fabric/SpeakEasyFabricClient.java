@@ -11,7 +11,10 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 public class SpeakEasyFabricClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        SpeakNet.setClient(ClientPlayNetworking::send);
+        // A picture can still be in the chat after a proxy moved the player to a server without Speak Easy.
+        SpeakNet.setClient(payload -> {
+            if (ClientPlayNetworking.canSend(payload.type())) ClientPlayNetworking.send(payload);
+        });
         SpeakEasyClient.init();
         // Forget the last server on joining the next one, before any of its packets are handled.
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> SpeakEasyClient.reset());

@@ -28,7 +28,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * Regression tests from the round 7 bug hunt, on a dedicated server where the player isn't an
+ * Regression tests from the bug hunts, on a dedicated server where the player isn't an
  * operator, so the moderation rules apply to them like any other player.
  */
 public class BugHuntClientTest implements FabricClientGameTest {
@@ -45,6 +45,154 @@ public class BugHuntClientTest implements FabricClientGameTest {
     }
 
     private void run(ClientGameTestContext context) throws Exception {
+        secondHunt(context);
+        // SE_TEST_ONLY=hunt skips the rest while working on a bug.
+        if (!"hunt".equals(System.getenv("SE_TEST_ONLY"))) firstHunt(context);
+        if (!FAILED.isEmpty()) throw new AssertionError("Bug hunt checks failed: " + FAILED);
+        ChatClientTest.LOG.info("Speak Easy bug hunt tests passed");
+    }
+
+    /** Bugs found while hunting on 1.21.1 that were on 26.x too. */
+    private static void secondHunt(ClientGameTestContext context) throws Exception {
+        try (TestDedicatedServerContext server = context.worldBuilder().createServer()) {
+            server.runOnServer(s -> SpeakEasyServer.override(Settings.Preset.FRIENDS.defaults()));
+            try (var conn = server.connect()) {
+                TestCompat.waitForChunks(conn);
+                context.waitFor(c -> SpeakEasyClient.pictures(), 200);
+
+                // Vanilla kicks a player who floods the chat. Talking in a channel has to count as chatting too.
+                context.runOnClient(c -> c.getConnection().sendCommand("ch create flood"));
+                context.waitFor(c -> "flood".equals(SpeakEasyClient.focus()), 100);
+                context.waitTicks(40);
+                int before = server.computeOnServer(BugHuntClientTest::spam);
+                context.runOnClient(c -> {
+                    for (int i = 0; i < 5; i++) c.getConnection().sendChat("in the channel " + i);
+                });
+                context.waitTicks(10);
+                int after = server.computeOnServer(BugHuntClientTest::spam);
+                soft(after - before >= 60, "five messages to a channel didn't count toward vanilla's spam limit (" + before + " to " + after + ")");
+
+                // Every channel name in the /ch line can be clicked, not only the one you talk in.
+                context.runOnClient(c -> c.getConnection().sendCommand("ch create other"));
+                context.waitFor(c -> "other".equals(SpeakEasyClient.focus()), 100);
+                context.runOnClient(c -> c.getConnection().sendCommand("ch"));
+                context.waitTicks(10);
+                for (String name : List.of("[#flood]", "[#other]")) {
+                    soft(context.computeOnClient(c -> clickable(name)), name + " can't be clicked in the /ch line");
+                }
+
+                // Turning channels off sends plain chat to everyone again, and takes the tabs away.
+                context.waitTicks(200); // out of the chat rate limit
+                server.runOnServer(s -> SpeakEasyServer.override(settings("channels.enabled", "false")));
+                context.waitTicks(10);
+                context.runOnClient(c -> c.getConnection().sendChat("after channels were turned off"));
+                context.runOnClient(c -> c.getConnection().sendCommand("ch say flood through the command"));
+                context.waitTicks(20);
+                List<String> said = server.computeOnServer(s -> SpeakEasyServer.get(s).recentMessages(first(s).getUUID()));
+                soft(said.contains("chat: after channels were turned off"), "plain chat still went to a channel: " + said);
+                soft(!said.contains("#flood: through the command"), "/ch say still worked with channels off");
+                soft(context.computeOnClient(c -> SpeakEasyClient.channels().isEmpty() && SpeakEasyClient.focus().isEmpty()),
+                        "the channel tabs are still there with channels off");
+                server.runOnServer(s -> SpeakEasyServer.override(Settings.Preset.FRIENDS.defaults()));
+                context.waitTicks(10);
+                soft(context.computeOnClient(c -> "other".equals(SpeakEasyClient.focus())), "the channel tabs didn't come back");
+
+                // A player muted by Server Utility Commands can't talk in a channel or post pictures either.
+                var muted = net.wbmjunior.serverutilitycommands.moderation.Mutes.MUTED;
+                context.runOnClient(c -> c.getConnection().sendCommand("ch talk flood"));
+                context.waitFor(c -> "flood".equals(SpeakEasyClient.focus()), 100);
+                context.waitTicks(200); // out of the chat rate limit
+                server.runOnServer(s -> muted.add(first(s).getUUID()));
+                context.runOnClient(c -> c.getConnection().sendChat("typed while muted"));
+                context.runOnClient(c -> c.getConnection().sendCommand("ch say flood said while muted"));
+                context.waitTicks(30);
+                List<String> whileMuted = server.computeOnServer(s -> SpeakEasyServer.get(s).recentMessages(first(s).getUUID()));
+                soft(whileMuted.stream().noneMatch(m -> m.contains("while muted")), "a muted player still talked in a channel: " + whileMuted);
+                soft(context.computeOnClient(c -> line("You're muted (test)") != null), "the muted player wasn't told why");
+                soft(!context.computeOnClient(c -> SpeakEasyClient.pictures()), "a muted player could still post pictures");
+                server.runOnServer(s -> muted.clear());
+                context.waitTicks(30);
+                context.runOnClient(c -> c.getConnection().sendChat("typed after the mute"));
+                context.waitTicks(20);
+                soft(server.computeOnServer(s -> SpeakEasyServer.get(s).recentMessages(first(s).getUUID())).contains("#flood: typed after the mute"),
+                        "chat didn't come back after the mute");
+                soft(context.computeOnClient(c -> SpeakEasyClient.pictures()), "the picture button didn't come back after the mute");
+
+                // A picture sent to a channel must not go to everyone when its sender leaves the channel before it's ready.
+                PictureService.slowCleaningForTest(1500);
+                Path early = picture();
+                context.runOnClient(c -> Pictures.send(early));
+                ServerWait.until(context, server, s -> PictureService.cleaningForTest() > 0, 200);
+                context.runOnClient(c -> c.getConnection().sendCommand("ch leave flood"));
+                ServerWait.until(context, server, s -> PictureService.cleaningForTest() == 0, 200);
+                context.waitTicks(10);
+                PictureService.slowCleaningForTest(0);
+                List<String> afterLeaving = server.computeOnServer(s -> SpeakEasyServer.get(s).recentMessages(first(s).getUUID()));
+                soft(afterLeaving.stream().noneMatch(m -> m.startsWith("chat: [picture")), "a picture meant for a channel went to everyone: " + afterLeaving);
+
+                // Becoming (or no longer being) staff changes what you can post without rejoining.
+                server.runOnServer(s -> SpeakEasyServer.override(settings("images.who_can_post", "staff")));
+                context.waitFor(c -> !SpeakEasyClient.pictures(), 100);
+                server.runOnServer(s -> s.getPlayerList().op(first(s).nameAndId()));
+                context.waitTicks(30);
+                soft(context.computeOnClient(c -> SpeakEasyClient.pictures()), "a new operator couldn't post pictures before rejoining");
+                server.runOnServer(s -> s.getPlayerList().deop(first(s).nameAndId()));
+                context.waitTicks(30);
+                soft(!context.computeOnClient(c -> SpeakEasyClient.pictures()), "a former operator could still post pictures");
+            }
+            server.runOnServer(s -> SpeakEasyServer.override(null));
+        }
+    }
+
+    private static ServerPlayer first(MinecraftServer s) {
+        return s.getPlayerList().getPlayers().getFirst();
+    }
+
+    private static Settings settings(String key, String value) {
+        java.util.Properties p = new java.util.Properties();
+        p.setProperty(key, value);
+        return Settings.read(p).settings();
+    }
+
+    /** Vanilla's count toward its spam kick, which goes up by 20 for each message and down by one each tick. */
+    private static int spam(MinecraftServer s) throws ReflectiveOperationException {
+        var f = net.minecraft.server.network.ServerGamePacketListenerImpl.class.getDeclaredField("chatSpamThrottler");
+        f.setAccessible(true);
+        Object throttler = f.get(first(s).connection);
+        for (var count : throttler.getClass().getDeclaredFields()) {
+            if (count.getType() != int.class || java.lang.reflect.Modifier.isFinal(count.getModifiers())) continue;
+            count.setAccessible(true);
+            return count.getInt(throttler);
+        }
+        throw new AssertionError("no count in " + throttler.getClass());
+    }
+
+    /** The newest line in the player's chat that starts like this, or null. */
+    private static net.minecraft.network.chat.Component line(String start) throws ReflectiveOperationException {
+        var chat = io.github.wbmjunior.speakeasy.compat.Screens.chat();
+        var messages = net.minecraft.client.gui.components.ChatComponent.class.getDeclaredField("allMessages");
+        messages.setAccessible(true);
+        for (Object message : (List<?>) messages.get(chat)) {
+            var content = message.getClass().getMethod("content");
+            if (content.invoke(message) instanceof net.minecraft.network.chat.Component line && line.getString().startsWith(start)) return line;
+        }
+        return null;
+    }
+
+    /** Whether the player's /ch line has something to click on this channel's name. */
+    private static boolean clickable(String name) throws ReflectiveOperationException {
+        var line = line("Your channels");
+        return line != null && clickable(line, name);
+    }
+
+    /** Walks the parts by hand, as the ready-made ways to do that differ between 26.x versions. */
+    private static boolean clickable(net.minecraft.network.chat.Component line, String name) {
+        if (line.getStyle().getClickEvent() != null && line.getString().contains(name)) return true;
+        return line.getSiblings().stream().anyMatch(part -> clickable(part, name));
+    }
+
+    /** Bugs from the round 7 hunt. */
+    private static void firstHunt(ClientGameTestContext context) throws Exception {
         try (TestDedicatedServerContext server = context.worldBuilder().createServer()) {
             server.runOnServer(s -> {
                 SpeakEasyServer.override(Settings.Preset.OPEN.defaults());
@@ -141,9 +289,6 @@ public class BugHuntClientTest implements FabricClientGameTest {
             soft(context.computeOnClient(c -> SpeakEasyClient.serverHasMod() && SpeakEasyClient.pictures()),
                     "a late signal from leaving the last world turned Speak Easy off in this one");
         }
-
-        if (!FAILED.isEmpty()) throw new AssertionError("Bug hunt checks failed: " + FAILED);
-        ChatClientTest.LOG.info("Speak Easy bug hunt tests passed");
     }
 
     private static int blocked(TestDedicatedServerContext server) throws Exception {
