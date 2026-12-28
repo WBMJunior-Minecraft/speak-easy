@@ -21,6 +21,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
@@ -60,6 +61,8 @@ public final class SpeakEasyServer {
      * Kept in pending.tsv so a restart doesn't lose them; change it only through the methods below.
      */
     private final Map<String, Pending> pending = new java.util.LinkedHashMap<>();
+    /** What each player's game was last told, to tell it again when that changes (they became an operator, say). */
+    private final Map<UUID, Payloads.Hello> told = new HashMap<>();
     private long lastSave;
     private long lastPurge;
 
@@ -118,6 +121,11 @@ public final class SpeakEasyServer {
         return new ChannelBook.Rules(settings.channelsEnabled(), settings.channelsPerPlayer(), settings.privateChannels(), settings.maxMembers());
     }
 
+    /** The channel a player's plain chat goes to. None while channels are turned off; the choice is kept for when they're back on. */
+    public Optional<ChannelBook.Channel> focusOf(UUID player) {
+        return settings.channelsEnabled() ? book.focusOf(player) : Optional.empty();
+    }
+
     public boolean isStaff(ServerPlayer player) {
         return player.hasPermissions(settings.staffLevel());
     }
@@ -127,7 +135,7 @@ public final class SpeakEasyServer {
     }
 
     public boolean canPostPictures(ServerPlayer player) {
-        if (pictureMuted.contains(player.getUUID())) return false;
+        if (isPictureMuted(player)) return false;
         return switch (settings.images()) {
             case OFF -> false;
             case STAFF -> isStaff(player);
@@ -138,18 +146,20 @@ public final class SpeakEasyServer {
     /** Tells a player's game what this server allows, and which channels they're in. */
     public void hello(ServerPlayer player) {
         if (!SpeakNet.hasMod(player)) return;
-        SpeakNet.send(player, new Payloads.Hello(settings.emoji(), canPostPictures(player), settings.maxImageKb() * 1024));
+        Payloads.Hello hello = new Payloads.Hello(settings.emoji(), canPostPictures(player), settings.maxImageKb() * 1024);
+        told.put(player.getUUID(), hello);
+        SpeakNet.send(player, hello);
         sendChannels(player);
     }
 
     public void sendChannels(ServerPlayer player) {
         if (!SpeakNet.hasMod(player)) return;
         List<String> names = new ArrayList<>();
-        String focus = book.focusOf(player.getUUID()).map(ChannelBook.Channel::name).orElse("");
+        String focus = focusOf(player.getUUID()).map(ChannelBook.Channel::name).orElse("");
         // One packet lists at most CHANNEL_TABS channels; a longer list can't be sent and would
         // disconnect the player. The one they talk in always makes the list.
         if (!focus.isEmpty()) names.add(focus);
-        for (ChannelBook.Channel c : book.channelsOf(player.getUUID())) {
+        for (ChannelBook.Channel c : settings.channelsEnabled() ? book.channelsOf(player.getUUID()) : List.<ChannelBook.Channel>of()) {
             if (names.size() >= Payloads.CHANNEL_TABS) break;
             if (!c.name().equals(focus)) names.add(c.name());
         }
@@ -211,8 +221,9 @@ public final class SpeakEasyServer {
         return reportLog;
     }
 
-    public boolean isPictureMuted(UUID player) {
-        return pictureMuted.contains(player);
+    /** Muted in Speak Easy, or muted altogether by a mod that does that. */
+    public boolean isPictureMuted(ServerPlayer player) {
+        return pictureMuted.contains(player.getUUID()) || OtherMods.isMuted(player);
     }
 
     public void setPictureMuted(UUID player, boolean muted) {
@@ -234,6 +245,7 @@ public final class SpeakEasyServer {
         SpeakEasyServer s = current;
         if (s == null) return;
         s.uploads.remove(player.getUUID());
+        s.told.remove(player.getUUID());
     }
 
     public static void onTick(MinecraftServer server) {
@@ -242,6 +254,12 @@ public final class SpeakEasyServer {
         long now = System.currentTimeMillis();
         if (s.book.dirty() && now - s.lastSave > 30_000) s.saveBook();
         if (now - s.lastPurge > 60 * 60_000L) s.purge(now);
+        if (server.getTickCount() % 20 == 0) {
+            for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+                Payloads.Hello last = s.told.get(p.getUUID());
+                if (last != null && last.pictures() != s.canPostPictures(p)) s.hello(p);
+            }
+        }
         // Drop uploads that sent nothing for a minute, and say so; one that is slow but still
         // sending carries on.
         s.uploads.entrySet().removeIf(e -> {

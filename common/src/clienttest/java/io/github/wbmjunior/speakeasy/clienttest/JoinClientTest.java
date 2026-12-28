@@ -40,6 +40,8 @@ final class JoinClientTest {
         command("me waves :wave:");
         client(mc -> Pictures.send(picture(48, 32, 0x7B3AD5))); // should only say it can't
         waitTicks(20);
+        // A picture still in the chat when a proxy moves the player here: drawing it asks this server for it.
+        client(mc -> Pictures.showForTest("0".repeat(64)));
         screen(() -> new ChatScreen(""));
         shot("plain-server-chat");
         screen(() -> null);

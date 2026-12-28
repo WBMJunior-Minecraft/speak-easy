@@ -120,13 +120,14 @@ public final class ChannelCommand {
         ServerPlayer p = c.getSource().getPlayerOrException();
         SpeakEasyServer s = s(c.getSource());
         List<ChannelBook.Channel> chans = s.book().channelsOf(p.getUUID());
-        String focus = s.book().focusOf(p.getUUID()).map(ChannelBook.Channel::name).orElse(null);
+        String focus = s.focusOf(p.getUUID()).map(ChannelBook.Channel::name).orElse(null);
         if (chans.isEmpty()) {
             c.getSource().sendSystemMessage(Msg.t("speakeasy.channel.none_yet"));
         } else {
             MutableComponent line = Msg.t("speakeasy.channel.yours");
             for (ChannelBook.Channel ch : chans) {
-                line.append(" ").append(ChatRouter.tag(ch.name()).withStyle(ch.name().equals(focus) ? ChatFormatting.BOLD : ChatFormatting.RESET));
+                MutableComponent tag = ChatRouter.tag(ch.name());
+                line.append(" ").append(ch.name().equals(focus) ? tag.withStyle(ChatFormatting.BOLD) : tag);
             }
             c.getSource().sendSystemMessage(line);
         }
@@ -192,7 +193,7 @@ public final class ChannelCommand {
         String name = name(c);
         ChannelBook.Result r = s.book().join(p.getUUID(), name, s.isStaff(c.getSource()), s.rules());
         if (!r.ok()) return fail(c.getSource(), r, name);
-        announce(s, name, Msg.t("speakeasy.channel.joined_note", p.getDisplayName(), ChatRouter.tag(name)), p.getUUID());
+        announce(s, name, Msg.t("speakeasy.channel.joined_note", p.getDisplayName(), ChatRouter.tag(name)), p);
         c.getSource().sendSuccess(() -> Msg.t("speakeasy.channel.joined", ChatRouter.tag(name), name), false);
         s.sendChannels(p);
         return 1;
@@ -204,7 +205,7 @@ public final class ChannelCommand {
         String name = name(c);
         ChannelBook.Result r = s.book().leave(p.getUUID(), name);
         if (!r.ok()) return fail(c.getSource(), r, name);
-        announce(s, name, Msg.t("speakeasy.channel.left_note", p.getDisplayName(), ChatRouter.tag(name)), null);
+        announce(s, name, Msg.t("speakeasy.channel.left_note", p.getDisplayName(), ChatRouter.tag(name)), p);
         c.getSource().sendSuccess(() -> Msg.t("speakeasy.channel.left", ChatRouter.tag(name)), false);
         s.sendChannels(p);
         return 1;
@@ -218,7 +219,7 @@ public final class ChannelCommand {
             s.book().focus(p.getUUID(), null);
             c.getSource().sendSuccess(() -> Msg.t("speakeasy.channel.talking_all"), false);
         } else {
-            ChannelBook.Result r = s.book().focus(p.getUUID(), name);
+            ChannelBook.Result r = s.settings().channelsEnabled() ? s.book().focus(p.getUUID(), name) : ChannelBook.Result.DISABLED;
             if (!r.ok()) return fail(c.getSource(), r, name);
             c.getSource().sendSuccess(() -> Msg.t("speakeasy.channel.talking_in", ChatRouter.tag(name)), false);
         }
@@ -231,6 +232,7 @@ public final class ChannelCommand {
         SpeakEasyServer s = s(c.getSource());
         String name = name(c);
         Optional<ChannelBook.Channel> ch = s.book().get(name);
+        if (!s.settings().channelsEnabled()) return fail(c.getSource(), ChannelBook.Result.DISABLED, name);
         if (ch.isEmpty()) return fail(c.getSource(), ChannelBook.Result.NO_SUCH_CHANNEL, name);
         if (!ch.get().has(p.getUUID())) return fail(c.getSource(), ChannelBook.Result.NOT_IN, name);
         // The rate limit and word filter are applied as the message is resolved (MessageArgumentMixin).
@@ -280,6 +282,7 @@ public final class ChannelCommand {
             line.append(first ? " " : ", ");
             first = false;
             ServerPlayer m = s.server().getPlayerList().getPlayer(id);
+            if (m != null && OtherMods.hides(m, p)) m = null; // gray, like someone who logged out
             MutableComponent n = Component.literal(owner(s, id)).withStyle(m != null ? ChatFormatting.WHITE : ChatFormatting.DARK_GRAY);
             if (id.equals(ch.get().owner())) n.append(Msg.t("speakeasy.channel.owner_mark").withStyle(ChatFormatting.GOLD));
             line.append(n);
@@ -307,12 +310,12 @@ public final class ChannelCommand {
     }
 
     /** A gray note to everyone online in the channel except {@code skip}. */
-    private static void announce(SpeakEasyServer s, String channel, Component note, UUID skip) {
+    /** Tells a channel's members what a player did, except the player, and anyone they are vanished for. */
+    private static void announce(SpeakEasyServer s, String channel, Component note, ServerPlayer about) {
         s.book().get(channel).ifPresent(ch -> {
             for (UUID id : ch.members()) {
-                if (id.equals(skip)) continue;
                 ServerPlayer m = s.server().getPlayerList().getPlayer(id);
-                if (m != null) m.sendSystemMessage(note.copy().withStyle(ChatFormatting.GRAY));
+                if (m != null && m != about && !OtherMods.hides(about, m)) m.sendSystemMessage(note.copy().withStyle(ChatFormatting.GRAY));
             }
         });
     }

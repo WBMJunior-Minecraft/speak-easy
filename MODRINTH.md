@@ -62,6 +62,7 @@ The server's settings are in `config/speakeasy.properties`. Pick a preset, chang
 - On NeoForge, 1.21.1 needs 21.1.60 or newer.
 - **On the server,** Speak Easy adds channels, pictures and the staff tools. **On a player's game,** it adds emoji, suggestions, @mentions and pictures in chat. Emoji and @mentions also work on servers without the mod.
 - Players without Speak Easy are still welcome on a server that has it. They see channel messages as normal chat, and "[sent a picture]" for pictures.
+- It works well next to Server Utility Commands: players muted with `/mute` can't talk in channels or post pictures, and vanished players look offline in `/ch members`.
 
 ## Thank you
 
